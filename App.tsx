@@ -18,7 +18,8 @@ import { closeFireworkSounds, openFireworkSounds } from './utils/fireworkSounds'
 import MaxGuide, { Guide, guideStop } from './components/MaxGuide';
 import { maxBus } from './maxBus';
 import { hush } from './utils/voice';
-import { CANT_PLAY, canPlayVideo, isVideoFile } from './utils/video';
+import { isVideoFile } from './utils/video';
+import { makeShowable, shrinkVideo } from './utils/convert';
 import { CHAT, Spot, TourStop } from './tour';
 import { useSantaFlight } from './hooks/useSantaFlight';
 import { useRecording } from './hooks/useRecording';
@@ -40,8 +41,10 @@ import { Analytics } from '@vercel/analytics/react';
 import { get, set } from 'idb-keyval';
 
 const STORE_KEY = 'lumiere-tree-v4'; // bump the number to reset local drafts
-const MAX_VIDEO_MB = 50;
-const MAX_AUDIO_MB = 20;
+// On the visitor's own device, big files cost nothing. Only shared files are limited (see api/upload.js).
+const MAX_VIDEO_MB = 1000;
+const MAX_AUDIO_MB = 50;
+const MAX_SHARED_MB = 50;
 
 // The app's own files (like the default song in /music/) are already online when a tree is shared
 const isHostedUrl = (url: string) => isRemoteUrl(url) || url.startsWith('/music/');
@@ -123,6 +126,7 @@ const App: React.FC = () => {
   const [editToken, setEditToken] = useState<string | undefined>(undefined);
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishStatus, setPublishStatus] = useState('');
+  const [converting, setConverting] = useState(''); // what is being converted, and how far it is
   const [shareOpen, setShareOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
 
@@ -175,7 +179,9 @@ const App: React.FC = () => {
         if (saved && !Array.isArray(saved) && Array.isArray(saved.photos)) {
           if (cancelled) return;
           const draft = saved as LocalTreeDraft & { photos: any[]; tracks?: any[] };
-          setPhotos(deserializeMedia<PhotoData>(draft.photos));
+          const hung = deserializeMedia<PhotoData>(draft.photos);
+          // Deleting used to take the whole frame away: hang empty ones back up
+          setPhotos([...hung, ...makeEmptyTree().filter(empty => !hung.some(p => p.id === empty.id))]);
           setGifts(deserializeMedia<GiftContent>(draft.gifts || []));
           setTracks(draft.tracks?.length ? deserializeTracks(draft.tracks) : defaultTracks());
           setUserName(draft.title || '');
@@ -201,8 +207,18 @@ const App: React.FC = () => {
   }, [sharedTreeId, showToast]);
 
   // Save every change locally (shared trees are read-only for visitors)
+  const saveNumber = useRef(0);
+  const savedMedia = useRef<unknown[] | null>(null); // the photos, gifts and songs that are safely stored
+  const [unsaved, setUnsaved] = useState(false);
+  const [saveNote, setSaveNote] = useState('');
   useEffect(() => {
     if (!loaded || isSharedView) return;
+    const media = [photos, gifts, tracks];
+    const firstLook = !savedMedia.current;
+    if (!savedMedia.current) savedMedia.current = media;
+    const mediaChanged = media.some((list, i) => list !== savedMedia.current![i]);
+    if (!firstLook) setUnsaved(true);
+    const mine = ++saveNumber.current;
     const timer = setTimeout(async () => {
       try {
         const draft: LocalTreeDraft = {
@@ -213,13 +229,35 @@ const App: React.FC = () => {
           treeId,
           editToken,
         };
+        if (mine !== saveNumber.current) return; // a newer change is being saved
         await set(STORE_KEY, draft);
+        if (mine !== saveNumber.current) return;
+        savedMedia.current = media;
+        setUnsaved(false);
+        if (mediaChanged) {
+          navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clear it when space runs low
+          setSaveNote('Tree saved on this device');
+          setTimeout(() => setSaveNote(''), 2500);
+        }
       } catch (error) {
         console.warn('Could not save tree', error);
+        if (mine !== saveNumber.current) return;
+        const full = (error as Error)?.name === 'QuotaExceededError';
+        showToast(full
+          ? 'This device is out of space, so your last change is not saved. Delete a video or free some space.'
+          : 'Your last change could not be saved. In a private window, trees are lost when you close it.', 'error');
       }
-    }, 600);
+    }, 300);
     return () => clearTimeout(timer);
   }, [photos, tracks, gifts, userName, treeId, editToken, loaded, isSharedView]);
+
+  // Leaving while something is still being saved or converted would lose it: let the browser ask first
+  useEffect(() => {
+    if (!unsaved && !converting) return;
+    const ask = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [unsaved, converting]);
 
   // Caption edits sent from the 3D polaroids
   useEffect(() => {
@@ -235,9 +273,9 @@ const App: React.FC = () => {
   // Video preview opened from a polaroid
   const [globeOpen, setGlobeOpen] = useState(false);
   const closeGlobe = useCallback(() => setGlobeOpen(false), []);
-  const [previewVideo, setPreviewVideo] = useState<{ url: string; caption?: string } | null>(null);
+  const [previewVideo, setPreviewVideo] = useState<{ url: string; caption?: string; id?: string } | null>(null);
   useEffect(() => {
-    const handler = (e: Event) => setPreviewVideo((e as CustomEvent<{ url: string; caption?: string }>).detail);
+    const handler = (e: Event) => setPreviewVideo((e as CustomEvent<{ url: string; caption?: string; id?: string }>).detail);
     window.addEventListener('video-preview', handler);
     return () => window.removeEventListener('video-preview', handler);
   }, []);
@@ -332,18 +370,38 @@ const App: React.FC = () => {
     scrollToTop();
   };
 
+  // Formats the browser can't show are converted first. Gives back null (and says why) if that fails too.
+  const waitingFiles = useRef(new Set<File>()); // being converted, or waiting for their turn
+  const prepareFile = async (file: File): Promise<File | null> => {
+    try {
+      return await makeShowable(file, (text) => {
+        waitingFiles.current.add(file);
+        setConverting(text);
+      });
+    } catch (error) {
+      console.warn('Could not convert', file.name, error);
+      showToast(
+        navigator.onLine
+          ? `${file.name} couldn't be opened as a photo or video.`
+          : `${file.name} needs converting, which needs the internet the first time. Connect and try again.`,
+        'error'
+      );
+      return null;
+    } finally {
+      if (waitingFiles.current.delete(file) && !waitingFiles.current.size) setConverting('');
+    }
+  };
+
   const handleSingleUpload = async (id: string, file: File) => {
     if (isSharedView) return;
     if (isVideoFile(file) && file.size > MAX_VIDEO_MB * 1024 * 1024) {
       showToast(`Videos must be under ${MAX_VIDEO_MB} MB.`, 'error');
       return;
     }
-    if (isVideoFile(file) && !(await canPlayVideo(file))) {
-      showToast(CANT_PLAY, 'error');
-      return;
-    }
-    const media = await buildMedia(file);
-    const photoToUpdate = photos.find(p => p.id === id);
+    const ready = await prepareFile(file);
+    if (!ready) return;
+    const media = await buildMedia(ready);
+    const photoToUpdate = latestTree.current.photos.find(p => p.id === id);
     if (photoToUpdate) {
       const updatedPhoto = { ...photoToUpdate, ...media };
       setPhotos(prev => prev.map(p => (p.id === id ? updatedPhoto : p)));
@@ -356,45 +414,39 @@ const App: React.FC = () => {
     if (isSharedView) return;
     const all = Array.from(files);
     const small = all.filter(f => !(isVideoFile(f) && f.size > MAX_VIDEO_MB * 1024 * 1024));
-    const newFiles: File[] = [];
-    for (const file of small) {
-      if (!isVideoFile(file) || await canPlayVideo(file)) newFiles.push(file);
-    }
-    const tooBig = all.length - small.length;
-    const unplayable = small.length - newFiles.length;
-    if (tooBig && unplayable) showToast(`Skipped ${tooBig} over ${MAX_VIDEO_MB} MB and ${unplayable} this browser can't play. Try MP4 (H.264) videos.`, 'error');
-    else if (tooBig) showToast(`Skipped videos over ${MAX_VIDEO_MB} MB.`, 'error');
-    else if (unplayable) showToast(small.length === 1 ? CANT_PLAY : `Skipped ${unplayable} this browser can't play. Save as MP4 (H.264) and add again.`, 'error');
-    if (!newFiles.length) return;
-
-    const newPhotos = [...photos];
-    // Fill empty slots first (top to bottom); filled slots are only replaced once no empty slots remain
-    const sortedIndices = newPhotos
-      .map((p, i) => ({ y: p.position[1], index: i, filled: p.url ? 1 : 0 }))
-      .sort((a, b) => a.filled - b.filled || b.y - a.y)
-      .map(item => item.index);
-
-    let fileIndex = 0;
-    let lastAddedPhoto: PhotoData | null = null;
-
-    for (const index of sortedIndices) {
-      if (fileIndex >= newFiles.length) break;
-      const media = await buildMedia(newFiles[fileIndex]);
-      newPhotos[index] = { ...newPhotos[index], ...media };
-      lastAddedPhoto = newPhotos[index];
-      fileIndex++;
-    }
-
-    setPhotos(newPhotos);
-    if (lastAddedPhoto) {
+    if (small.length < all.length) showToast(`Skipped videos over ${MAX_VIDEO_MB} MB.`, 'error');
+    // Each one hangs as soon as it is ready, so nothing waits for a file that needs converting
+    let moved = false;
+    await Promise.all(small.map(async (file) => {
+      const ready = await prepareFile(file);
+      if (!ready) return;
+      const hung = hangMedia(await buildMedia(ready));
+      if (moved || !hung) return;
+      moved = true;
       setInteractionMode(InteractionMode.VIEW);
-      handlePhotoClick(lastAddedPhoto);
+      handlePhotoClick(hung);
+    }));
+  };
+
+  // Hangs it in the highest empty frame. A full tree never loses anything: the visitor is asked to delete one first.
+  const hangMedia = (media: Partial<PhotoData>): PhotoData | null => {
+    const now = latestTree.current.photos;
+    const frame = now.filter(p => !p.url).sort((a, b) => b.position[1] - a.position[1])[0];
+    if (!frame) {
+      showToast(`Your tree is full (${now.length} photos and videos). Open one and press Delete to make room.`, 'error');
+      return null;
     }
+    const hung = { ...frame, ...media };
+    const next = now.map(p => (p.id === frame.id ? hung : p));
+    latestTree.current = { ...latestTree.current, photos: next };
+    setPhotos(next);
+    return hung;
   };
 
   const handleDeletePhoto = (id: string) => {
     if (isSharedView) return;
-    setPhotos(prev => prev.filter(p => p.id !== id));
+    // The frame stays on the tree, empty, so something new can hang there
+    setPhotos(prev => prev.map(p => (p.id === id ? { ...p, url: '', caption: undefined, mediaType: undefined } : p)));
     if (focusedPhoto?.id === id) {
       setFocusedPhoto(null);
     }
@@ -419,6 +471,29 @@ const App: React.FC = () => {
   const handleRemoveTrack = (index: number) => {
     if (isSharedView) return;
     setTracks(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Replace and Delete, from an opened photo or video
+  const mediaActions = useRef({ replace: handleSingleUpload, remove: handleDeletePhoto });
+  mediaActions.current = { replace: handleSingleUpload, remove: handleDeletePhoto };
+  useEffect(() => {
+    const replace = (e: Event) => { const { id, file } = (e as CustomEvent).detail; mediaActions.current.replace(id, file); };
+    const remove = (e: Event) => mediaActions.current.remove((e as CustomEvent).detail.id);
+    window.addEventListener('media-replace', replace);
+    window.addEventListener('media-delete', remove);
+    return () => {
+      window.removeEventListener('media-replace', replace);
+      window.removeEventListener('media-delete', remove);
+    };
+  }, []);
+
+  // Shared files are limited, so a big video gets a smaller copy first
+  const fitForSharing = async (file: File) => {
+    const limit = MAX_SHARED_MB * 1024 * 1024;
+    if (file.size <= limit) return file;
+    const smaller = isVideoFile(file) ? await shrinkVideo(file, (text) => setPublishStatus(text.replace(file.name, 'a big video'))) : file;
+    if (smaller.size > limit) throw new Error('One of your files is too big to share, even after shrinking it. Try a shorter video.');
+    return smaller;
   };
 
   const handleShare = async () => {
@@ -468,7 +543,7 @@ const App: React.FC = () => {
         setPublishStatus(`Uploading ${done}/${totalUploads}...`);
         const extension = photo.mediaType === 'video' ? 'mp4' : 'png';
         const file = await fileFromUrl(photo.url, `${photo.id}.${extension}`, photo.mediaType === 'video' ? 'video/mp4' : 'image/png');
-        const url = await uploadFile(file, id, token);
+        const url = await uploadFile(await fitForSharing(file), id, token);
         uploaded.set(photo.url, url);
         nextPhotos.push({ ...photo, url });
       }
@@ -504,7 +579,7 @@ const App: React.FC = () => {
           setPublishStatus(`Uploading ${done}/${totalUploads}...`);
           const isVideo = gift.mediaType === 'video';
           const file = await fileFromUrl(gift.url, `gift-${gift.box}.${isVideo ? 'mp4' : 'jpg'}`, isVideo ? 'video/mp4' : 'image/jpeg');
-          url = await uploadFile(file, id, token);
+          url = await uploadFile(await fitForSharing(file), id, token);
           uploaded.set(gift.url, url);
         }
         nextGifts.push({ ...gift, url });
@@ -613,10 +688,10 @@ const App: React.FC = () => {
   }, [closeBox]);
   const closeEditor = useCallback(() => setEditingBox(null), []);
 
-  const checkGiftFile = (file: File) => {
-    if (!/^(image\/(jpeg|png|webp|gif|avif)|video\/.+)$/.test(file.type)) return 'Please choose a JPG, PNG, WebP, GIF or AVIF photo, or a video.';
-    if (file.size > MAX_VIDEO_MB * 1024 * 1024) return `Files must be under ${MAX_VIDEO_MB} MB.`;
-    return null;
+  // A file that fits in a gift box, converted if needed. Throws with a message to show.
+  const prepareGiftFile = async (file: File, onProgress: (text: string) => void) => {
+    if (file.size > MAX_VIDEO_MB * 1024 * 1024) throw new Error(`Files must be under ${MAX_VIDEO_MB} MB.`);
+    return makeShowable(file, onProgress).catch(() => { throw new Error("That file couldn't be opened as a photo or video."); });
   };
 
   const handleCreateOwn = () => {
@@ -732,7 +807,7 @@ const App: React.FC = () => {
           box={editingBox}
           gift={gifts.find(g => g.box === editingBox)}
           defaultItem={GIFT_ITEMS[editingBox % GIFT_COUNT]}
-          checkFile={checkGiftFile}
+          prepareFile={prepareGiftFile}
           onSave={(gift) => {
             setGifts(prev => [...prev.filter(g => g.box !== gift.box), gift]);
             closeEditor();
@@ -772,6 +847,11 @@ const App: React.FC = () => {
         trackCount={tracks.length}
       />
 
+      {(converting || saveNote) && (
+        <div role="status" className="fixed inset-x-3 z-[95] flex justify-center pointer-events-none" style={{ top: 'max(1rem, env(safe-area-inset-top))' }}>
+          <p className="max-w-md truncate px-5 py-3 rounded-full bg-[#1a0409] border border-[#f5cf6b]/50 text-[#fff1a1] text-sm">{converting || saveNote}</p>
+        </div>
+      )}
       {toast && (
         <div className="fixed bottom-4 inset-x-3 md:left-auto md:bottom-6 md:right-6 z-[100] animate-in slide-in-from-right-8 fade-in duration-300">
           <div className={`md:min-w-[300px] max-w-md mx-auto p-4 rounded-2xl shadow-2xl backdrop-blur-xl border ${
@@ -812,6 +892,7 @@ const App: React.FC = () => {
         <VideoPreview
           url={previewVideo.url}
           caption={previewVideo.caption}
+          editId={isSharedView ? undefined : previewVideo.id}
           onClose={() => {
             setPreviewVideo(null);
             window.dispatchEvent(new Event('video-preview-close'));
@@ -819,7 +900,7 @@ const App: React.FC = () => {
         />
       )}
       {globeOpen && <GlobePanel onClose={closeGlobe} />}
-      <ImagePreview />
+      <ImagePreview canEdit={!isSharedView} />
       <InstallPrompt />
       {process.env.ON_VERCEL && <Analytics />}
     </div>

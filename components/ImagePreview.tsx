@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Download, ZoomIn, ZoomOut } from 'lucide-react';
+import MediaActions from './MediaActions';
 
-interface Shown { url: string; caption?: string; }
+interface Shown { url: string; caption?: string; id?: string; }
 
 /**
  * Opens a photo full-size when a polaroid is clicked.
- * Listens for the 'image-preview' window event, so it needs no props.
+ * Listens for the 'image-preview' window event.
  */
-const ImagePreview: React.FC = () => {
+const ImagePreview: React.FC<{ canEdit?: boolean }> = ({ canEdit }) => {
   const [img, setImg] = useState<Shown | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -112,6 +113,7 @@ const ImagePreview: React.FC = () => {
             Save
           </a>
         </div>
+        {canEdit && img.id && <MediaActions key={img.id} id={img.id} onDone={() => setImg(null)} />}
       </div>
     </div>
   );

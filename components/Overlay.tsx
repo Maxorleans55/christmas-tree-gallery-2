@@ -3,6 +3,7 @@ import { ControlMode, ZoomLevel, InteractionMode, MusicTrack } from '../types';
 import type { Spot } from '../tour';
 import type { SantaFlight } from '../hooks/useSantaFlight';
 import { Mouse, Hand, ImagePlus, Music, VolumeX, Eye, EyeOff, Edit3, Instagram, Download, Maximize, Move, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, ChevronDown, Play, Pause, Globe, Video, Users, Share2, Plus, Trash2, Sparkles, Loader2, Rocket, PartyPopper } from 'lucide-react';
+import { MEDIA_ACCEPT } from '../utils/convert';
 
 interface OverlayProps {
   controlMode: ControlMode;
@@ -777,8 +778,8 @@ const Overlay: React.FC<OverlayProps> = ({
                   multiple
                   ref={fileInputRef}
                   className="hidden"
-                  accept="image/*,video/*"
-                  onChange={(e) => e.target.files && onBulkUpload(e.target.files)}
+                  accept={MEDIA_ACCEPT}
+                  onChange={(e) => { if (e.target.files?.length) onBulkUpload(e.target.files); e.target.value = ''; }} // so the same file can be chosen again
                 />
 
               </div>

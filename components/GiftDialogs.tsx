@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Gift, ImagePlus, Play, Trash2, X } from 'lucide-react';
 import { GiftContent, GiftItem } from '../types';
-import { CANT_PLAY, canPlayVideo } from '../utils/video';
+import { MEDIA_ACCEPT } from '../utils/convert';
+import { isVideoFile } from '../utils/video';
 
 export const GIFT_MESSAGE_LIMIT = 200;
-const MEDIA_TYPES = 'image/jpeg,image/png,image/webp,image/gif,image/avif,video/*';
 const ITEMS: { id: GiftItem; label: string; icon: string }[] = [
   { id: 'heart', label: 'Heart', icon: '❤️' },
   { id: 'teddy', label: 'Teddy', icon: '🧸' },
@@ -91,27 +91,35 @@ interface GiftEditorProps {
   box: number;
   gift?: GiftContent;
   defaultItem: GiftItem;
-  checkFile: (file: File) => string | null; // a problem to show, or null
+  prepareFile: (file: File, onProgress: (text: string) => void) => Promise<File>; // throws with a message to show
   onSave: (gift: GiftContent) => void;
   onEmpty: () => void;
   onClose: () => void;
 }
 
-export const GiftEditor: React.FC<GiftEditorProps> = ({ box, gift, defaultItem, checkFile, onSave, onEmpty, onClose }) => {
+export const GiftEditor: React.FC<GiftEditorProps> = ({ box, gift, defaultItem, prepareFile, onSave, onEmpty, onClose }) => {
   const [item, setItem] = useState<GiftItem>(gift?.item ?? defaultItem);
   const [message, setMessage] = useState(gift?.message ?? '');
   const [media, setMedia] = useState<{ url: string; mediaType: 'image' | 'video' } | null>(
     gift?.url ? { url: gift.url, mediaType: gift.mediaType ?? 'image' } : null
   );
   const [problem, setProblem] = useState('');
+  const [preparing, setPreparing] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
   const length = Array.from(message).length;
 
   const pick = async (file?: File) => {
     if (!file) return;
-    const issue = checkFile(file) ?? (file.type.startsWith('video/') && !(await canPlayVideo(file)) ? CANT_PLAY : null);
-    setProblem(issue ?? '');
-    if (!issue) setMedia({ url: URL.createObjectURL(file), mediaType: file.type.startsWith('video/') ? 'video' : 'image' });
+    setProblem('');
+    setPreparing('Checking your file…');
+    try {
+      const ready = await prepareFile(file, setPreparing);
+      setMedia({ url: URL.createObjectURL(ready), mediaType: isVideoFile(ready) ? 'video' : 'image' });
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'That file could not be opened.');
+    } finally {
+      setPreparing('');
+    }
   };
 
   return (
@@ -165,10 +173,11 @@ export const GiftEditor: React.FC<GiftEditorProps> = ({ box, gift, defaultItem, 
             <ImagePlus className="w-4 h-4" /> Choose a photo or video
           </button>
         )}
-        <input ref={fileInput} type="file" accept={MEDIA_TYPES} className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={fileInput} type="file" accept={MEDIA_ACCEPT} className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+        {preparing && <p role="status" className="mt-2 text-sm text-[#fff1a1] break-words">{preparing}</p>}
         {problem && <p role="alert" className="mt-2 text-sm text-red-300">{problem}</p>}
 
-        <button type="submit" className="mt-6 w-full py-3 rounded-full bg-[#1cbd62] hover:bg-[#24d471] text-[#04140a] font-semibold">Put it in the box</button>
+        <button type="submit" disabled={Boolean(preparing)} className="mt-6 disabled:opacity-50 w-full py-3 rounded-full bg-[#1cbd62] hover:bg-[#24d471] text-[#04140a] font-semibold">Put it in the box</button>
         {gift && (
           <button type="button" onClick={onEmpty} className="mt-2 w-full py-2.5 rounded-full text-sm text-white/80 hover:bg-white/10">Empty this box</button>
         )}

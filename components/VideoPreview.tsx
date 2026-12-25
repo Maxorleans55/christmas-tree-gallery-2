@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Play, Pause, Volume2, VolumeX, Maximize, RotateCcw } from 'lucide-react';
+import MediaActions from './MediaActions';
 
 interface VideoPreviewProps {
   url: string;
   caption?: string;
+  editId?: string; // the photo frame it hangs in, when the visitor may change it
   onClose: () => void;
 }
 
@@ -14,7 +16,7 @@ const fmt = (s: number) => {
   return `${m}:${sec}`;
 };
 
-const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, onClose }) => {
+const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, editId, onClose }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -22,6 +24,8 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, onClose }) =>
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [failed, setFailed] = useState(false);
+  const tries = useRef(0);
+  const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   // Put keyboard focus on Close so Tab/Enter work straight away
@@ -31,18 +35,56 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, onClose }) =>
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
+    tries.current = 0;
+    setFailed(false);
+    v.src = url;
     v.muted = false;
-    v.play().catch(() => {
+    start();
+    return () => {
+      clearTimeout(retry.current);
+      v.removeAttribute('src');
+      v.load(); // lets go of the video decoder at once, for the next video
+    };
+  }, [url]);
+
+  const start = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.play().catch((error) => {
+      if (error?.name !== 'NotAllowedError') return; // still loading, or being tried again
       v.muted = true;
       setMuted(true);
       v.play().catch(() => {});
     });
-  }, [url]);
+  };
+
+  // The computer decodes only a few videos at a time, so a good video can fail at first: try again before giving up
+  const onProblem = () => {
+    clearTimeout(retry.current);
+    if (tries.current >= 4) {
+      setFailed(true);
+      return;
+    }
+    tries.current += 1;
+    retry.current = setTimeout(() => {
+      videoRef.current?.load();
+      start();
+    }, 400 * tries.current);
+  };
+
+  const tryAgain = () => {
+    tries.current = 0;
+    setFailed(false);
+    videoRef.current?.load();
+    start();
+  };
 
   // Keyboard: Esc closes, Space plays/pauses
+  const closeNow = useRef(onClose);
+  closeNow.current = onClose;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeNow.current();
       if (e.key === ' ') {
         e.preventDefault();
         toggle();
@@ -50,7 +92,7 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, onClose }) =>
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, []);
 
   const toggle = () => {
     const v = videoRef.current;
@@ -123,10 +165,9 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, onClose }) =>
         </div>
 
         {/* Video */}
-        <div className="relative bg-black flex-1 min-h-0 flex items-center justify-center" onClick={toggle}>
+        <div className="relative bg-black flex-1 min-h-0 overflow-hidden flex items-center justify-center" onClick={toggle}>
           <video
             ref={videoRef}
-            src={url}
             playsInline
             loop
             className="max-h-[65vh] w-full object-contain"
@@ -134,13 +175,19 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, onClose }) =>
             onPause={() => setPlaying(false)}
             onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-            onLoadedData={(e) => { if (!e.currentTarget.videoWidth) setFailed(true); }} // sound without a picture (HEVC)
-            onError={() => setFailed(true)}
+            onLoadedData={(e) => { if (!e.currentTarget.videoWidth) onProblem(); }} // sound without a picture
+            onError={onProblem}
           />
           {failed && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 px-6 text-center" role="alert">
               <p className="text-white text-sm">This video couldn't be played.</p>
-              <p className="text-white/60 text-xs">It may be in the iPhone HEVC format, which this browser can't show.</p>
+              <p className="text-white/60 text-xs">Your computer may be busy. If it keeps failing, add the video again.</p>
+              <button
+                onClick={(e) => { e.stopPropagation(); tryAgain(); }}
+                className="mt-2 px-4 py-2 rounded-full bg-[#f2e24e] text-black text-sm font-semibold"
+              >
+                Try again
+              </button>
             </div>
           )}
           {!playing && !failed && (
@@ -187,6 +234,7 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, onClose }) =>
             </button>
           </div>
         </div>
+        {editId && <MediaActions id={editId} onDone={onClose} />}
       </div>
     </div>
   );

@@ -24,6 +24,7 @@ export default defineConfig(({ mode }) => {
       } : undefined
     },
     plugins: [react()],
+    optimizeDeps: { exclude: ['@ffmpeg/ffmpeg'] }, // it starts its own worker, which Vite must not repackage
     define: {
       'process.env.INSTAGRAM_WEBHOOK_URL': JSON.stringify(env.INSTAGRAM_WEBHOOK_URL),
       'process.env.ON_VERCEL': JSON.stringify(Boolean(process.env.VERCEL))

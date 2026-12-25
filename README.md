@@ -6,8 +6,8 @@ An interactive 3D Christmas tree that hangs photos and videos as polaroids. Ever
 
 - **Make it yours.** Each visitor starts with an empty tree and can set their own title, photos, videos, and songs.
 - **Photos and videos on the tree.** Videos play muted and looping on their polaroid and are center-cropped to fit.
-- **Add, edit, delete.** Add single or bulk photos and videos (videos over 50 MB are skipped), edit captions, and delete polaroids in Edit mode.
-- **Your own playlist.** Add MP3 / M4A / WAV songs (under 20 MB each). The playlist is saved with the tree and shared with recipients.
+- **Add, edit, delete.** Add single or bulk photos and videos (big videos are shrunk to under 50 MB only when the tree is shared; formats the browser can't show, such as HEVC, AVI or HEIC, are converted on the visitor's device), edit captions, and delete polaroids in Edit mode.
+- **Your own playlist.** Add MP3 / M4A / WAV songs (under 50 MB each). The playlist is saved with the tree and shared with recipients.
 - **Local autosave.** Your draft is stored in the browser (IndexedDB), so the tree survives a refresh while you build it.
 - **Share with a QR card.** Publishing uploads your media and shows a card with a QR code, a copyable HTTPS link, and a downloadable PNG card for people who prefer not to scan.
 - **Mouse or hand-gesture control** (MediaPipe hand tracking via webcam).

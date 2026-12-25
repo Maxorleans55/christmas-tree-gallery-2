@@ -6,6 +6,7 @@ import { Trash2, Pencil } from 'lucide-react';
 import { COLORS, PLACEHOLDER_TYPES, IS_MOBILE } from '../constants';
 import { PhotoData, ControlMode, InteractionMode } from '../types';
 import { generatePlaceholderTexture } from '../utils/math';
+import { MEDIA_ACCEPT } from '../utils/convert';
 
 interface PolaroidProps {
   data: PhotoData;
@@ -123,7 +124,42 @@ const Polaroid: React.FC<PolaroidProps> = ({
     video.playsInline = true;
     const tex = new THREE.VideoTexture(video);
     tex.colorSpace = THREE.SRGBColorSpace;
+    // A computer decodes only a few videos at a time, so a good video can fail at first: try again a little later
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let resting = false;
+    const load = () => {
+      video.src = data.url;
+      video.load();
+    };
+    const retry = () => {
+      if (resting || tries >= 6) return;
+      tries += 1;
+      clearTimeout(timer);
+      timer = setTimeout(load, 1000 * tries);
+    };
+    video.addEventListener('error', retry);
+    // While a video is open in the player, the ones on the tree let go of the decoder. Their last picture stays up.
+    const rest = () => {
+      resting = true;
+      clearTimeout(timer);
+      playingVideos.delete(video);
+      video.removeAttribute('src');
+      video.load();
+    };
+    const wake = () => {
+      if (!resting) return;
+      resting = false;
+      tries = 0;
+      timer = setTimeout(load, Math.random() * 800);
+    };
+    window.addEventListener('video-preview', rest);
+    window.addEventListener('video-preview-close', wake);
     video.addEventListener('loadedmetadata', () => {
+      if (!video.videoWidth) { // sound without a picture
+        retry();
+        return;
+      }
       const aspect = video.videoWidth / video.videoHeight;
       if (aspect > 1) {
         tex.repeat.x = 1 / aspect;
@@ -135,16 +171,16 @@ const Polaroid: React.FC<PolaroidProps> = ({
     });
     // Stagger loading so 7+ videos don't all hit the network at once,
     // then park on a still frame until the polaroid is on screen.
-    const startTimer = setTimeout(() => {
-      video.src = data.url;
-      video.load();
-    }, Math.random() * (IS_MOBILE ? 2500 : 1200));
+    timer = setTimeout(load, Math.random() * (IS_MOBILE ? 2500 : 1200));
     video.addEventListener('loadeddata', () => {
       if (video.currentTime === 0) video.currentTime = 0.05;
-    }, { once: true });
+    });
     setVideoTexture(tex);
     return () => {
-      clearTimeout(startTimer);
+      resting = true;
+      clearTimeout(timer);
+      window.removeEventListener('video-preview', rest);
+      window.removeEventListener('video-preview-close', wake);
       playingVideos.delete(video);
       video.pause();
       video.remove();
@@ -264,9 +300,9 @@ const Polaroid: React.FC<PolaroidProps> = ({
         }
     } else {
         // View Mode: Zoom to this photo (videos also open the preview player)
-        onPhotoClick(data); if (!isVideo && data.url) window.dispatchEvent(new CustomEvent('image-preview', { detail: { url: data.url, caption: data.caption } }));
+        onPhotoClick(data); if (!isVideo && data.url) window.dispatchEvent(new CustomEvent('image-preview', { detail: { url: data.url, caption: data.caption, id: data.id } }));
         if (isVideo) {
-          window.dispatchEvent(new CustomEvent('video-preview', { detail: { url: data.url, caption: data.caption } }));
+          window.dispatchEvent(new CustomEvent('video-preview', { detail: { url: data.url, caption: data.caption, id: data.id } }));
         }
     }
   };
@@ -275,6 +311,7 @@ const Polaroid: React.FC<PolaroidProps> = ({
     if (e.target.files && e.target.files[0]) {
       onUpload(data.id, e.target.files[0]);
     }
+    e.target.value = ''; // so the same file can be chosen again
   };
 
   // Changes cursor based on mode
@@ -368,7 +405,7 @@ const Polaroid: React.FC<PolaroidProps> = ({
               type="file"
               ref={fileInputRef}
               style={{ display: 'none' }}
-              accept="image/*,video/*"
+              accept={MEDIA_ACCEPT}
               onChange={handleFileChange}
             />
 
