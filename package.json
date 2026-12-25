@@ -27,7 +27,8 @@
     "qrcode": "^1.5.4",
     "react": "18.2.0",
     "react-dom": "18.2.0",
-    "three": "0.160.0"
+    "three": "0.160.0",
+    "three.quarks": "0.12.0"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

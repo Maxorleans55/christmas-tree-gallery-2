@@ -17,10 +17,12 @@ export type Spot = 'controls' | 'music' | 'hand' | 'edit' | 'add' | 'share' | 'o
  * What happens on which word: ['whistle', 'play:train'] sounds the whistle as he says it.
  * `play` and `spot` (light up a button) land on the word; gestures and `point` start just before it,
  * so that his arm is up in time. A cue is skipped when its words aren't in the line.
+ * `throw` sends a snowball at what he shows. It takes about 0.7 seconds, so put it on a word about
+ * that long before the `play` it sets off.
  * The method is from OrchestKit's narration-scripting skill (hard and lead sync points, and a pause
  * after each instruction).
  */
-export type Cue = [words: string, what: Gesture | 'point' | `play:${Scenery}` | `spot:${Spot}`];
+export type Cue = [words: string, what: Gesture | 'point' | 'throw' | `play:${Scenery}` | `spot:${Spot}`];
 
 export interface TourStop {
   id: string;
@@ -53,20 +55,20 @@ export const TOUR: TourStop[] = [
   {
     id: 'frost',
     text: "Spy Jack Frost for there. He dey skate, den he dey paint frost for everything top. Tap am make you see.",
-    cues: [['Jack', 'point'], ['paint', 'play:frost'], ['Tap', 'nod']],
+    cues: [['Jack', 'point'], ['den he', 'throw'], ['paint', 'play:frost'], ['Tap', 'nod']],
     max: [-0.85, 19.5], from: -0.1, side: -1, point: [-1.25, 18.6, -6.6],
   },
   {
     id: 'letters',
     text: "This letter box dey go North Pole direct. Tap am, the letters go fly.",
-    cues: [['letter box', 'point'], ['Tap', 'nod'], ['letters', 'play:letters']],
+    cues: [['letter box', 'point'], ['am,', 'throw'], ['letters', 'play:letters']],
     max: [-0.44, 16.9], from: -0.3, side: -1, point: [-0.56, 12.4, -7.4],
   },
   {
     id: 'tree',
     text: "The tree be this! Press Add Photos, then your photos plus videos go hang for top. Tap one so say you go see am well.",
     sharedText: "The tree be this! Chaw memories dey hang for top. Tap one so say you go see am well.",
-    cues: [['tree', 'point'], ['Add Photos', 'spot:add']],
+    cues: [['tree', 'point'], ['Add Photos', 'spot:add'], ['videos go', 'throw'], ['memories', 'throw']],
     max: [-0.16, 17.2], from: 0.12, side: 1, gap: 16, height: -4.4, point: [0, 3, 2], spot: 'add',
   },
   {
@@ -79,7 +81,7 @@ export const TOUR: TourStop[] = [
   {
     id: 'train',
     text: "This train no dey shun. Tap am, e go whistle den run waa.",
-    cues: [['train', 'point'], ['Tap', 'nod'], ['whistle', 'play:train']],
+    cues: [['train', 'point'], ['am,', 'throw'], ['whistle', 'play:train']],
     max: [0.86, 17.2], from: 0.72, side: -1, gap: 11.5, point: [0.74, 14, -8],
   },
   {
@@ -91,7 +93,7 @@ export const TOUR: TourStop[] = [
   {
     id: 'village',
     text: "Santa ein elves dey stay here. Dem dey job waa: dem dey carry gifts go inside den comot. Tap one, he go jump.",
-    cues: [['elves', 'point'], ['Tap', 'nod'], ['jump', 'play:elves']],
+    cues: [['elves', 'point'], ['Tap', 'nod'], ['he go', 'throw'], ['jump', 'play:elves']],
     max: [1.53, 20.5], from: 0.15, side: -1, gap: 10, height: -6.6, point: [2.4, 21, -6.8],
   },
   {

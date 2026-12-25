@@ -52,7 +52,7 @@ const Lights: React.FC<{ at: number }> = ({ at }) => (
 );
 
 const perform = (gesture: Gesture) => {
-  if (gesture === 'cheer') maxBus.danceUntil = performance.now() + 2600;
+  if (gesture === 'cheer') { maxBus.danceUntil = performance.now() + 2600; maxBus.magic('party'); }
   else maxBus.gesture(gesture);
 };
 
@@ -100,6 +100,7 @@ const MaxGuide: React.FC<MaxGuideProps> = ({ guide, setGuide, arrived, taps, cov
         if (kind === 'spot') onSpot(name as Spot);
         else if (kind === 'play') playCue(name as Scenery);
         else if (kind === 'point') maxBus.pointing = true;
+        else if (kind === 'throw') maxBus.magic('throw');
         else perform(kind as Gesture);
       }
     };
@@ -199,7 +200,7 @@ const MaxGuide: React.FC<MaxGuideProps> = ({ guide, setGuide, arrived, taps, cov
   useEffect(() => {
     if (taps === seenTaps.current) return;
     seenTaps.current = taps;
-    if (here) maxBus.gesture(pick<Gesture>(['wave', 'hop', 'nod', 'thumbsUp', 'interact']));
+    if (here) { maxBus.magic('shake'); maxBus.gesture(pick<Gesture>(['wave', 'hop', 'nod', 'thumbsUp', 'interact'])); }
   }, [taps, here]);
 
   const close = () => setGuide({ mode: 'closed' });

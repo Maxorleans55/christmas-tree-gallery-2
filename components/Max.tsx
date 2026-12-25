@@ -3,7 +3,7 @@
  * working like Ada in his os-quiz app. He walks from place to place around the tree, points things out,
  * talks, reacts to a tap and can be spun round. What he says is in MaxGuide.tsx.
  */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useLoader, useThree, ThreeEvent } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -12,13 +12,13 @@ import { createRig, Motions } from '../maxRig';
 import { MAX_HOME, placeToWorld, TourStop } from '../tour';
 import { merge, put } from './Characters';
 import { GROUND_Y } from './villagePlan';
+import type { MaxPlace } from './MaxVfx';
 
 const SCALE = 0.85;
 const MODEL = 2.5 * SCALE;   // the model is made at a real person's height and scaled up
 const PACE = 1.7;            // a brisk walk
-const FAR = 16;              // further than this he takes a shortcut, in a swirl of snow
-const MOVE_SECONDS = 0.45;   // to vanish, and again to appear
-const FLAKES = 46;
+const FAR = 16;              // further than this he takes a shortcut, through a flurry of snow
+const MOVE_SECONDS = 0.6;   // to vanish, and again to appear
 const WORLD_GROUND = GROUND_Y - 2;
 const CALM = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -42,14 +42,18 @@ const Max: React.FC<MaxProps> = ({ stop, hidden, onTap, onArrive }) => {
   const motions = useLoader(THREE.FileLoader, '/max/motions.json') as string;
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
   const root = useRef<THREE.Group>(null);
-  const swirl = useRef<THREE.InstancedMesh>(null);
 
+  const fading = useMemo<THREE.Material[]>(() => [], []);
   const rig = useMemo(() => {
+    fading.length = 0;
     scene.traverse((o) => {
       o.frustumCulled = false;
       // his portrait texture is already shaded, so let it glow a little: the night scene is too dark for his clothes
       const material = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      if (!material?.map) return;
+      if (!material) return;
+      material.alphaHash = true; // so that he can thin out into the snow
+      fading.push(material);
+      if (!material.map) return;
       material.emissive.set('#ffffff');
       material.emissiveMap = material.map;
       material.emissiveIntensity = 1;
@@ -66,7 +70,8 @@ const Max: React.FC<MaxProps> = ({ stop, hidden, onTap, onArrive }) => {
     made.setPace(PACE);
     const head = made.bones.head;
     if (!head.getObjectByName('hat')) {
-      const hat = new THREE.Mesh(santaHat(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
+      const hat = new THREE.Mesh(santaHat(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, alphaHash: true }));
+      fading.push(hat.material as THREE.Material);
       hat.name = 'hat';
       hat.frustumCulled = false;
       hat.position.set(0, 0.222, 0.022);
@@ -87,10 +92,23 @@ const Max: React.FC<MaxProps> = ({ stop, hidden, onTap, onArrive }) => {
     walked: 1, length: 0, shortcut: false, shown: 1, size: 0,
     since: 0, pointing: 0, waveIn: 3, spin: 0, look: { x: 0, y: 0 },
   });
+  // his breath, snowballs and so on come later, and he does without them if they can't be loaded
+  const place = useRef<MaxPlace>({
+    feet: new THREE.Vector3(), hand: new THREE.Vector3(), head: new THREE.Vector3(), mouth: new THREE.Vector3(), facing: new THREE.Vector3(0, 0, 1),
+    soles: [new THREE.Vector3(), new THREE.Vector3()], target: null, walking: false, whirling: false, shown: false, throwing: -1,
+  });
+  const [Vfx, setVfx] = useState<React.FC<{ place: typeof place }> | null>(null);
+  useEffect(() => {
+    let gone = false;
+    const timer = setTimeout(() => {
+      import('./MaxVfx').then((loaded) => { if (!gone) setVfx(() => loaded.default); }).catch(() => {});
+    }, 2500);
+    return () => { gone = true; clearTimeout(timer); };
+  }, []);
   const drag = useRef<{ x: number; spin: number; moved: boolean } | null>(null);
   const tmp = useMemo(() => ({
     goal: new THREE.Vector3(), local: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(),
-    q: new THREE.Quaternion(), turn: new THREE.Quaternion(), flake: new THREE.Object3D(),
+    q: new THREE.Quaternion(), turn: new THREE.Quaternion(),
   }), []);
 
   // Turn an arm bone so that it points along `direction`
@@ -105,7 +123,7 @@ const Max: React.FC<MaxProps> = ({ stop, hidden, onTap, onArrive }) => {
 
   useFrame(({ camera, clock, pointer, size }, frame) => {
     const max = root.current;
-    if (!max || !swirl.current) return;
+    if (!max) return;
     const delta = Math.min(frame, 0.1);
     const s = state.current;
 
@@ -159,8 +177,9 @@ const Max: React.FC<MaxProps> = ({ stop, hidden, onTap, onArrive }) => {
 
     // ---- moving ----
     s.size = THREE.MathUtils.damp(s.size, hidden ? 0 : 1, 8, delta);
-    max.scale.setScalar(Math.max(SCALE * s.size * s.shown * (1 + Math.sin(s.shown * Math.PI) * 0.18), 0.0001));
-    max.visible = s.size > 0.01;
+    max.scale.setScalar(Math.max(SCALE * s.size, 0.0001));
+    max.visible = s.size > 0.01 && s.shown > 0.02;
+    fading.forEach((material) => { material.opacity = s.shown; });
     const head = maxBus.screen;
     const lookX = there ? THREE.MathUtils.clamp((((pointer.x + 1) / 2) * size.width - head.x) / (size.width * 0.4), -1, 1) : 0;
     const lookY = there ? THREE.MathUtils.clamp((((1 - pointer.y) / 2) * size.height - head.y) / (size.height * 0.6), -1, 1) : 0;
@@ -181,11 +200,30 @@ const Max: React.FC<MaxProps> = ({ stop, hidden, onTap, onArrive }) => {
       rig.bones[`${side}UpperArm`].getWorldPosition(tmp.b);
       const direction = tmp.goal.sub(tmp.b).normalize();
       direction.y = THREE.MathUtils.clamp(direction.y + Math.sin(clock.elapsedTime * 2.2) * 0.03, -0.35, 0.55);
+      const thrown = place.current.throwing;
+      if (thrown >= 0) { // his arm goes up and back, then forward
+        const up = Math.sin(Math.min(1, thrown / 0.24) * Math.PI);
+        direction.multiplyScalar(1 - up * 1.1).setY(direction.y + up * 1.3);
+      }
       direction.normalize();
       aim(rig.bones[`${side}UpperArm`], direction, s.pointing);
       aim(rig.bones[`${side}LowerArm`], direction, s.pointing);
       aim(rig.bones[`${side}Hand`], direction, s.pointing);
     }
+
+    // ---- what his breath and snow need to know ----
+    const spot = place.current;
+    spot.feet.set(x, WORLD_GROUND, z);
+    spot.facing.set(Math.sin(max.rotation.y), 0, Math.cos(max.rotation.y));
+    rig.bones.head.getWorldPosition(spot.head);
+    spot.mouth.copy(spot.head).addScaledVector(spot.facing, 0.42).setY(spot.head.y + 0.1);
+    rig.bones.leftFoot.getWorldPosition(spot.soles[0]);
+    rig.bones.rightFoot.getWorldPosition(spot.soles[1]);
+    spot.target = point ? placeToWorld(point, spot.target ?? new THREE.Vector3()) : null;
+    spot.walking = walking;
+    spot.whirling = s.shown < 1 && !hidden;
+    spot.shown = max.visible && s.shown > 0.5;
+    if (point) rig.bones[`${max.worldToLocal(tmp.local.copy(spot.target!)).x < 0 ? 'right' : 'left'}Hand`].getWorldPosition(spot.hand);
 
     // ---- where his head is on the screen, for the speech balloon ----
     rig.bones.head.getWorldPosition(tmp.a);
@@ -196,23 +234,6 @@ const Max: React.FC<MaxProps> = ({ stop, hidden, onTap, onArrive }) => {
     head.y = ((1 - tmp.a.y) / 2) * size.height;
     head.half = (0.95 * size.height) / (2 * Math.tan((((camera as THREE.PerspectiveCamera).fov ?? 50) * Math.PI) / 360) * depth);
     head.visible = max.visible && tmp.a.z < 1 && Math.abs(tmp.a.x) < 1.05 && Math.abs(tmp.a.y) < 1.05;
-
-    // ---- the swirl of snow of a shortcut ----
-    const busy = s.shown < 1 && max.visible;
-    swirl.current.visible = busy;
-    if (busy) {
-      const k = 1 - s.shown;
-      for (let i = 0; i < FLAKES; i++) {
-        const a = i * 2.4 + clock.elapsedTime * 7, up = (i / FLAKES) * 4.4;
-        const r = 0.5 + k * 1.3 + Math.sin(i * 7) * 0.25;
-        tmp.flake.position.set(x + Math.cos(a) * r, WORLD_GROUND + up, z + Math.sin(a) * r);
-        tmp.flake.rotation.set(a, a, 0);
-        tmp.flake.scale.setScalar(Math.sin(k * Math.PI) * (0.07 + (i % 4) * 0.03) + 0.0001);
-        tmp.flake.updateMatrix();
-        swirl.current.setMatrixAt(i, tmp.flake.matrix);
-      }
-      swirl.current.instanceMatrix.needsUpdate = true;
-    }
   });
 
   // Drag him sideways to spin him round, without turning the tree
@@ -262,10 +283,7 @@ const Max: React.FC<MaxProps> = ({ stop, hidden, onTap, onArrive }) => {
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
       </group>
-      <instancedMesh ref={swirl} args={[undefined, undefined, FLAKES]} visible={false} frustumCulled={false}>
-        <octahedronGeometry args={[1, 0]} />
-        <meshBasicMaterial color={[1.2, 1.5, 1.8] as any} toneMapped={false} />
-      </instancedMesh>
+      {Vfx && <Vfx place={place} />}
     </>
   );
 };
