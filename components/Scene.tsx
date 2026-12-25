@@ -488,16 +488,20 @@ const Scene: React.FC<SceneProps> = ({
   onOpenBox,
   onFillBox
 }) => {
-  // Freeze the 3D scene while the video preview is open (keeps the player smooth)
+  // Freeze the 3D scene while the video preview or the snow globe is open (keeps them smooth)
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     const open = () => setPaused(true);
     const close = () => setPaused(false);
     window.addEventListener('video-preview', open);
     window.addEventListener('video-preview-close', close);
+    window.addEventListener('globe-open', open);
+    window.addEventListener('globe-close', close);
     return () => {
       window.removeEventListener('video-preview', open);
       window.removeEventListener('video-preview-close', close);
+      window.removeEventListener('globe-open', open);
+      window.removeEventListener('globe-close', close);
     };
   }, []);
 

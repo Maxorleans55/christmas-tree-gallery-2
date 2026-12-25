@@ -232,9 +232,11 @@ export const useAudio = (tracks: MusicTrack[]) => {
 
         window.addEventListener('stop-music', stop);
         document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('globe-close', onVisible);
         return () => {
             window.removeEventListener('stop-music', stop);
             document.removeEventListener('visibilitychange', onVisible);
+            window.removeEventListener('globe-close', onVisible);
         };
     }, []);
 

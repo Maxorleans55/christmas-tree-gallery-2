@@ -72,11 +72,13 @@ export const useSantaFlight = (holdPlaylist: (held: boolean) => void) => {
         window.addEventListener('video-preview', pause);
         window.addEventListener('video-preview-close', resume);
         window.addEventListener('stop-music', pause);
+        window.addEventListener('globe-close', resume);
         document.addEventListener('visibilitychange', resume);
         return () => {
             window.removeEventListener('video-preview', pause);
             window.removeEventListener('video-preview-close', resume);
             window.removeEventListener('stop-music', pause);
+            window.removeEventListener('globe-close', resume);
             document.removeEventListener('visibilitychange', resume);
             stopSong();
         };

@@ -4,9 +4,6 @@ import type { Spot } from '../tour';
 import type { SantaFlight } from '../hooks/useSantaFlight';
 import { Mouse, Hand, ImagePlus, Music, VolumeX, Eye, EyeOff, Edit3, Instagram, Download, Maximize, Move, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, ChevronDown, Play, Pause, Globe, Video, Users, Share2, Plus, Trash2, Sparkles, Loader2, Rocket, PartyPopper } from 'lucide-react';
 
-// Put your deployed snow globe (christmas-3d) link here
-const GLOBE_URL = 'https://christmas-3d-app-blond.vercel.app/';
-
 interface OverlayProps {
   controlMode: ControlMode;
   setControlMode: (mode: ControlMode) => void;
@@ -14,6 +11,7 @@ interface OverlayProps {
   setInteractionMode: (mode: InteractionMode) => void;
   onBulkUpload: (files: FileList) => void;
   onOpenInstagram: () => void;
+  onOpenGlobe: () => void;
   onNext: () => void;
   onPrev: () => void;
   zoomLevel: ZoomLevel;
@@ -78,6 +76,7 @@ const Overlay: React.FC<OverlayProps> = ({
   setInteractionMode,
   onBulkUpload,
   onOpenInstagram,
+  onOpenGlobe,
   onNext,
   onPrev,
   zoomLevel,
@@ -760,16 +759,16 @@ const Overlay: React.FC<OverlayProps> = ({
 
                 <div className="hidden md:block w-px h-6 bg-white/10 mx-0.5"></div>
 
-                {/* Back to the snow globe */}
+                {/* Write a message in the snow globe */}
                 <button
-                  onClick={() => { window.dispatchEvent(new Event('stop-music')); window.open(GLOBE_URL, '_blank', 'noopener,noreferrer'); }}
+                  onClick={onOpenGlobe}
                   className="app-action text-[#f2e24e] hover:bg-white/10 transition-all"
-                  title="Back to the snow globe"
+                  title="Send a message in a snow globe"
                 >
                   <Globe className="w-[18px] h-[18px] md:w-4 md:h-4" />
                   <span className="text-[10px] md:text-sm font-medium whitespace-nowrap text-white/90">
                     <span className="md:hidden">Globe</span>
-                    <span className="hidden md:inline">Back to the snow globe</span>
+                    <span className="hidden md:inline">Send a snow globe</span>
                   </span>
                 </button>
 

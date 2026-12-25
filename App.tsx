@@ -7,6 +7,7 @@ import VideoPreview from './components/VideoPreview';
 import ImagePreview from './components/ImagePreview';
 import InstallPrompt from './components/InstallPrompt';
 import ShareModal from './components/ShareModal';
+import GlobePanel from './components/GlobePanel';
 import { EmptyBoxPrompt, GiftCard, GiftEditor } from './components/GiftDialogs';
 import { GIFT_COUNT, GIFT_ITEMS } from './components/Gifts';
 import { generatePhotoPositions } from './utils/math';
@@ -16,6 +17,7 @@ import { useAudio } from './hooks/useAudio';
 import { closeFireworkSounds, openFireworkSounds } from './utils/fireworkSounds';
 import MaxGuide, { Guide, guideStop } from './components/MaxGuide';
 import { maxBus } from './maxBus';
+import { hush } from './utils/voice';
 import { CHAT, Spot, TourStop } from './tour';
 import { useSantaFlight } from './hooks/useSantaFlight';
 import { useRecording } from './hooks/useRecording';
@@ -226,6 +228,8 @@ const App: React.FC = () => {
   }, [isSharedView]);
 
   // Video preview opened from a polaroid
+  const [globeOpen, setGlobeOpen] = useState(false);
+  const closeGlobe = useCallback(() => setGlobeOpen(false), []);
   const [previewVideo, setPreviewVideo] = useState<{ url: string; caption?: string } | null>(null);
   useEffect(() => {
     const handler = (e: Event) => setPreviewVideo((e as CustomEvent<{ url: string; caption?: string }>).detail);
@@ -644,6 +648,7 @@ const App: React.FC = () => {
         setInteractionMode={setInteractionMode}
         onBulkUpload={handleBulkUpload}
         onOpenInstagram={() => setIsInstaModalOpen(true)}
+        onOpenGlobe={() => { hush(); setGlobeOpen(true); }}
         onNext={handleNextPhoto}
         onPrev={handlePrevPhoto}
         zoomLevel={zoomLevel}
@@ -795,6 +800,7 @@ const App: React.FC = () => {
           }}
         />
       )}
+      {globeOpen && <GlobePanel onClose={closeGlobe} />}
       <ImagePreview />
       <InstallPrompt />
       {process.env.ON_VERCEL && <Analytics />}

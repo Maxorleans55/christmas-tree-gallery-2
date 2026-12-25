@@ -59,7 +59,7 @@ export const ANSWERS: Answer[] = [
   { keys: ['free', 'cost', 'pay', 'price', 'money', 'account', 'sign up'], gesture: 'nod', text: "E be free. You no for bia anything, den you no need account." },
   { keys: ['install', 'home screen', 'app', 'phone', 'android', 'iphone', 'offline'], gesture: 'thumbsUp',
     text: "You fit put am for your phone top like app. Open your browser ein menu, den pick Install, anaa Add to Home Screen." },
-  { keys: ['snow globe', 'globe', 'the globe'], gesture: 'explain', text: "The snow globe get ein own page. Press the globe button for the controls, e go carry you go." },
+  { keys: ['snow globe', 'globe', 'the globe'], gesture: 'explain', text: "Press the globe button for the controls. Write short message put for the snow globe inside, den send am give your person." },
   { keys: ['voice', 'mute', 'quiet', 'stop talking', 'loud', 'shut up'], gesture: 'nod', text: "Tap the speaker button if you no wan hear my voice. The words go still dey here." },
   { keys: ['dance', 'you fit dance', 'spin', 'turn around', 'can you dance', 'walk', 'jump'], gesture: 'cheer', text: "Spy me! I go boogie give you. You fit sanso drag me go side, I go turn." },
   { keys: ['ada', 'os quiz', 'dcit'], gesture: 'thumbsUp', text: "Ada be my paddy. She dey DCIT Prep. She mow me how to show people round." },
