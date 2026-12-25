@@ -1,0 +1,12 @@
+# Kept out of the image: secrets, history and anything that is made again there
+.git
+.env
+.env.*
+!.env.example
+*.local
+*.log
+node_modules
+dist
+.vercel
+.vscode
+.idea

@@ -1,0 +1,39 @@
+{
+  "name": "lumière-christmas-tree",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server.js",
+    "max-voice": "node scripts/max-voice.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/s3-presigned-post": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "@mediapipe/tasks-vision": "0.10.9",
+    "@react-three/drei": "9.99.0",
+    "@react-three/fiber": "8.15.16",
+    "@react-three/postprocessing": "2.16.0",
+    "@vercel/analytics": "^1.6.1",
+    "@vercel/blob": "^2.9.0",
+    "animejs": "^5.1.0",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "0.303.0",
+    "postprocessing": "6.34.1",
+    "qrcode": "^1.5.4",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/qrcode": "^1.5.6",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "Lumière Christmas Tree",
+  "description": "Build your own 3D Christmas tree with photos, videos, and songs, then share it with a QR card.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
