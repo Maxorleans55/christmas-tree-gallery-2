@@ -101,7 +101,7 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, onClose }) =>
       <div
         ref={boxRef}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-[min(92vw,420px)] max-h-[92vh] flex flex-col rounded-[28px] overflow-hidden border border-[#f2e24e]/40 bg-[#0b0f0c] shadow-[0_0_60px_rgba(242,226,78,0.25)]"
+        className="relative w-full max-w-[min(92vw,420px)] max-h-[92dvh] flex flex-col rounded-[28px] overflow-hidden border border-[#f2e24e]/40 bg-[#0b0f0c] shadow-[0_0_60px_rgba(242,226,78,0.25)]"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-4 pb-3 bg-gradient-to-b from-white/10 to-transparent">

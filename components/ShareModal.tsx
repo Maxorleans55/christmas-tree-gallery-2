@@ -275,7 +275,7 @@ const ShareModal: React.FC<ShareModalProps> = ({
       aria-label="Share your Christmas tree"
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <div className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-[2rem] border border-white/15 bg-[#0b1a12]/95 shadow-[0_30px_100px_rgba(0,0,0,0.8)] p-5 md:p-6">
+      <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-[2rem] border border-white/15 bg-[#0b1a12]/95 shadow-[0_30px_100px_rgba(0,0,0,0.8)] p-5 md:p-6">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 flex items-center justify-center w-9 h-9 rounded-full text-white/60 hover:text-white hover:bg-white/10 transition-colors"

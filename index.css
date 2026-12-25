@@ -6,3 +6,90 @@ body {
   color: white;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
 }
+
+/* ---------- the page fits the visible screen, also while a phone's address bar comes and goes ---------- */
+@supports (height: 100dvh) {
+  html, body { height: 100dvh; }
+}
+html { -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior: none; }
+
+.app-overlay {
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.app-title { font-size: clamp(1.75rem, 8.4vw, 2.6rem); }
+.app-tight, .app-long { display: none; }
+.app-roomy { display: none; }
+.app-bar { width: 100%; max-width: 420px; }
+
+/* Launch Santa, Fireworks, Ask Max: three equal buttons in a row */
+.app-fun { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 420px; }
+.app-fun.is-away { display: none; }
+.app-fun-button {
+  display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; height: 44px; padding: 0 8px;
+  border-width: 1px; border-style: solid; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .45); transition: background-color .2s;
+}
+.app-fun-button svg { width: 16px; height: 16px; flex: none; }
+.app-fun-button img { width: 24px; height: 24px; flex: none; border-radius: 50%; margin-left: -3px; }
+.app-fun-credit { grid-column: 1 / -1; margin: 0; font-size: 10px; line-height: 1.4; text-align: center; color: rgb(255 255 255 / .7); }
+
+/* Add, Share, Video, Image, Globe: equal columns with the name under the icon */
+.app-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: stretch; gap: 2px; }
+.app-action {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  width: 100%; min-width: 0; height: 46px; padding: 0 2px; border-radius: 14px;
+}
+.app-action > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.app-photo-nav { grid-column: 1 / 6; grid-row: 1; justify-content: center; border-bottom-width: 1px; padding-bottom: 2px; margin-bottom: 2px; }
+.app-photo-nav ~ * { grid-row: 2; }
+
+/* every option is named once there is room */
+@media (min-width: 350px) { .app-tight { display: inline; } }
+@media (min-width: 390px) { .app-roomy { display: flex; } }
+
+/* ---------- tablets and computers ---------- */
+@media (min-width: 768px) {
+  .app-overlay { padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+  .app-title { font-size: 3.75rem; }
+  .app-bar { width: auto; max-width: 100%; }
+  .app-actions { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .app-action { flex-direction: row; gap: 8px; width: auto; height: auto; padding: 8px 20px; border-radius: 999px; }
+  .app-photo-nav { border-width: 0 1px 0 0; padding: 0 4px 0 0; margin: 0 4px 0 0; }
+  .app-fun { max-width: 480px; }
+  .app-fun-button { font-size: 14px; }
+  .app-short { display: none; }
+  .app-long { display: inline; }
+}
+@media (min-width: 768px) and (max-width: 1023px) { .app-action { padding: 8px 14px; } }
+
+/* ---------- wide screens, and phones held sideways: a panel on the left, clear of the title and the tree ---------- */
+@media (min-width: 1024px), (orientation: landscape) and (max-height: 520px) {
+  .app-fun {
+    position: absolute; top: 50%; left: max(24px, env(safe-area-inset-left)); transform: translateY(-50%);
+    display: flex; flex-direction: column; width: 172px; padding: 8px;
+    border: 1px solid rgb(255 255 255 / .16); border-radius: 26px; background: rgb(255 255 255 / .07); backdrop-filter: blur(12px);
+  }
+  .app-fun-button { justify-content: flex-start; padding: 0 16px; }
+  .app-fun-button svg { margin: 0 4px; }
+  .app-fun-button img { margin-left: 0; }
+  .app-fun-credit { padding: 2px 6px 4px; text-align: left; }
+  .app-short { display: none; }
+  .app-long { display: inline; }
+}
+
+/* ---------- phones held sideways: little height, so everything is lower ---------- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .app-overlay { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .app-title { font-size: 1.5rem; max-width: calc(100vw - 350px); margin: 0 auto; }
+  .app-name { margin-top: 2px; gap: 2px; }
+  .app-fun { width: 148px; gap: 6px; padding: 6px; top: 42%; left: max(12px, env(safe-area-inset-left)); }
+  .app-fun-credit { position: absolute; left: calc(100% + 10px); bottom: 0; width: 170px; padding: 0; text-shadow: 0 1px 4px #000; }
+  .app-fun-button { height: 36px; font-size: 12px; padding: 0 10px; }
+  .app-actions { display: flex; align-items: center; justify-content: space-between; }
+  .app-action { flex-direction: row; gap: 5px; width: auto; height: 34px; padding: 0 10px; }
+  .app-photo-nav { border-width: 0 1px 0 0; padding: 0 4px 0 0; margin: 0 4px 0 0; }
+  .app-photo-nav ~ .app-action > span, .app-photo-nav ~ * > .app-action > span { display: none; }
+}
+
+@media (max-width: 349px) { .app-fun-button { gap: 5px; font-size: 12px; } }

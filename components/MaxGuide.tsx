@@ -354,7 +354,7 @@ const MaxGuide: React.FC<MaxGuideProps> = ({ guide, setGuide, arrived, taps, cov
               )}
             </div>
           ) : (
-            <div className="p-4 pt-5 flex flex-col gap-3 overflow-y-auto" style={{ maxHeight: small ? '60vh' : '88vh' }}>
+            <div className="p-4 pt-5 flex flex-col gap-3 overflow-y-auto" style={{ maxHeight: small ? 'min(88dvh, max(60dvh, 320px))' : '88dvh' }}>
               <header className="flex items-center">
                 <h2 className="mr-auto flex items-center gap-2 text-[17px] font-bold text-[#f8d77e]"><img src="/max/max-face.webp" alt="" width="34" height="34" className="rounded-full border border-[#c9973a]" />Max</h2>
                 {canSpeak() && (

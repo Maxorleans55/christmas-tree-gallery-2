@@ -292,7 +292,7 @@ const HandController: React.FC<HandControllerProps> = ({ mode, zoomLevel, isExpl
     <>
         {/* Hidden Video Element for processing */}
         {mode === ControlMode.HAND && (
-            <div className="fixed bottom-2 right-2 md:bottom-4 md:right-4 w-24 h-18 md:w-32 md:h-24 border border-green-500/30 md:border-green-500 rounded-lg md:rounded overflow-hidden z-50 opacity-80 bg-black shadow-2xl">
+            <div className="fixed top-1/4 left-3 md:top-auto md:left-auto md:bottom-4 md:right-4 w-24 h-18 md:w-32 md:h-24 border border-green-500/30 md:border-green-500 rounded-lg md:rounded overflow-hidden z-50 opacity-80 bg-black shadow-2xl">
                <video 
                 ref={videoRef} 
                 autoPlay 
@@ -307,4 +307,4 @@ const HandController: React.FC<HandControllerProps> = ({ mode, zoomLevel, isExpl
   );
 };
 
-export default HandController;
+export default HandController;

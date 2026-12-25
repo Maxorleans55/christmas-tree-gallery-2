@@ -203,7 +203,7 @@ const Overlay: React.FC<OverlayProps> = ({
   // if (isRecording) return null; // Removed to keep title visible
 
   return (
-    <div id="overlay-container" className="absolute inset-0 pointer-events-none z-50 flex flex-col justify-between p-4 md:p-6">
+    <div id="overlay-container" className="app-overlay absolute inset-0 pointer-events-none z-50 flex flex-col justify-between">
       
       {isRecording && onStopRecording && (<button onClick={onStopRecording} className='absolute left-1/2 -translate-x-1/2 pointer-events-auto flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-500 text-white text-sm font-semibold shadow-[0_8px_30px_rgba(220,38,38,0.5)] border border-white/20 transition-colors z-[100]' title='Stop the tour and save the video' aria-label='Stop recording' style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}><span className='w-2.5 h-2.5 rounded-sm bg-white' />Stop<span className='w-2 h-2 rounded-full bg-white/80 animate-pulse' /></button>)} {/* Visit Counter - Top Right */}
       {!isRecording && showUI && visitCount !== null && (
@@ -217,15 +217,15 @@ const Overlay: React.FC<OverlayProps> = ({
       )}
 
       {/* Top Header - Just the Title */}
-      <div className="flex flex-col justify-center items-center w-full relative pt-2 md:pt-8 px-4">
+      <div className="flex flex-col justify-center items-center w-full relative pt-1 md:pt-8 px-2">
         <div className={`pointer-events-auto text-center transition-opacity duration-500 ${isGuiding ? 'opacity-0' : ''}`}>
-          <h1 className="text-3xl md:text-6xl text-[#fff1a1] leading-tight" style={{ fontFamily: "'Great Vibes', cursive", textShadow: '0 0 20px rgba(255, 241, 161, 0.5)' }}>
+          <h1 className="app-title text-[#fff1a1] leading-tight break-words" style={{ fontFamily: "'Great Vibes', cursive", textShadow: '0 0 20px rgba(255, 241, 161, 0.5)' }}>
             Merry Christmas{userName ? ` ${userName}` : ''}!
           </h1>
         </div>
 
         {!isRecording && !isGuiding && !isNameSet && showUI && (
-          <div className="pointer-events-auto mt-4 flex flex-col items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-700">
+          <div className="app-name pointer-events-auto mt-4 flex flex-col items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-700">
             <p className="text-[#fff1a1]/60 text-[10px] uppercase tracking-[0.2em] font-bold">What's your name?</p>
             <div className="flex items-center gap-2 bg-white/5 backdrop-blur-md rounded-full px-4 py-1.5 border border-white/10 shadow-lg group focus-within:border-white/30 transition-all">
               <input
@@ -356,7 +356,7 @@ const Overlay: React.FC<OverlayProps> = ({
 
       {/* Bottom Controls - Unified at the bottom (they step aside for Max, unless he is pointing at them) */}
       {!isRecording && (!isGuiding || guideSpot) && (
-        <div className="flex flex-col items-center gap-3 md:gap-4 w-full mb-4 md:mb-6 pointer-events-none px-4">
+        <div className="flex flex-col items-center gap-3 md:gap-4 w-full pointer-events-none">
           {!showUI ? (
             /* Small Toggle to bring back UI */
             <button
@@ -370,42 +370,41 @@ const Overlay: React.FC<OverlayProps> = ({
             /* Main Control Panel */
             <div className="flex flex-col items-center gap-2 md:gap-3 w-full max-w-full [&>*]:pointer-events-auto">
 
-              {/* Santa's flight and the fireworks: above the toolbar on phones, top left on larger screens */}
-              <div className={`${isGuiding ? 'hidden' : 'flex'} flex-col items-center md:items-start gap-1.5 md:absolute md:top-6 md:left-6 md:max-w-[34rem]`}>
-              <div className="flex flex-wrap justify-center md:justify-start gap-2">
-              <button
-                onClick={santaFlight === 'idle' ? onLaunchSanta : onLandSanta}
-                disabled={santaFlight === 'leaving'}
-                className="flex items-center gap-2 px-4 md:px-5 py-2 rounded-full bg-[#c8102e] hover:bg-[#e01b3b] disabled:opacity-60 text-white text-xs md:text-sm font-semibold border border-white/20 shadow-2xl transition-colors"
-              >
-                <Rocket className="w-4 h-4" />
-                {santaFlight === 'idle' ? 'Launch Santa' : santaFlight === 'flying' ? 'Stop the flight' : 'Landing'}
-              </button>
-              <button
-                onClick={onToggleFireworks}
-                className="flex items-center gap-2 px-4 md:px-5 py-2 rounded-full bg-[#1d6e46] hover:bg-[#258a58] text-white text-xs md:text-sm font-semibold border border-white/20 shadow-2xl transition-colors"
-              >
-                <PartyPopper className="w-4 h-4" />
-                {fireworks ? 'Stop fireworks' : 'Fireworks'}
-              </button>
-              <button
-                onClick={onAskMax}
-                className="flex items-center gap-2 pl-1 pr-4 md:pr-5 py-1 rounded-full bg-[#541021] hover:bg-[#74182d] text-[#fdeed2] text-xs md:text-sm font-semibold border border-[#c9973a] shadow-2xl transition-colors"
-              >
-                <img src="/max/max-face.webp" alt="" width="28" height="28" className="w-7 h-7 rounded-full" />
-                Ask Max
-              </button>
-              </div>
-              {santaFlight !== 'idle' && (
-                <p className="text-[10px] text-white/70 text-center md:text-left">
-                  Santa by Luca Del Puppo. "Jingle Bells" by Kevin MacLeod, CC BY 3.0.{' '}
-                  <a href="/santa/CREDITS.md" target="_blank" rel="noopener noreferrer" className="underline">Credits</a>
-                </p>
-              )}
+              {/* Things to set off: a row above the toolbar on phones, a panel on the left on wide screens (index.css) */}
+              <div className={`app-fun ${isGuiding ? 'is-away' : ''}`}>
+                <button
+                  onClick={santaFlight === 'idle' ? onLaunchSanta : onLandSanta}
+                  disabled={santaFlight === 'leaving'}
+                  aria-label={santaFlight === 'idle' ? 'Launch Santa' : santaFlight === 'flying' ? 'Stop the flight' : 'Santa is landing'}
+                  className="app-fun-button bg-[#c8102e] hover:bg-[#e01b3b] disabled:opacity-60 text-white border-white/20"
+                >
+                  <Rocket />
+                  <span className="app-short">{santaFlight === 'idle' ? 'Santa' : santaFlight === 'flying' ? 'Stop' : 'Landing'}</span>
+                  <span className="app-long">{santaFlight === 'idle' ? 'Launch Santa' : santaFlight === 'flying' ? 'Stop the flight' : 'Landing'}</span>
+                </button>
+                <button
+                  onClick={onToggleFireworks}
+                  aria-label={fireworks ? 'Stop fireworks' : 'Fireworks'}
+                  className="app-fun-button bg-[#1d6e46] hover:bg-[#258a58] text-white border-white/20"
+                >
+                  <PartyPopper />
+                  <span className="app-short">{fireworks ? 'Stop' : 'Fireworks'}</span>
+                  <span className="app-long">{fireworks ? 'Stop fireworks' : 'Fireworks'}</span>
+                </button>
+                <button onClick={onAskMax} className="app-fun-button bg-[#541021] hover:bg-[#74182d] text-[#fdeed2] border-[#c9973a]">
+                  <img src="/max/max-face.webp" alt="" width="24" height="24" />
+                  <span>Ask Max</span>
+                </button>
+                {santaFlight !== 'idle' && (
+                  <p className="app-fun-credit">
+                    Santa by Luca Del Puppo. "Jingle Bells" by Kevin MacLeod, CC BY 3.0.{' '}
+                    <a href="/santa/CREDITS.md" target="_blank" rel="noopener noreferrer" className="underline">Credits</a>
+                  </p>
+                )}
               </div>
 
               {/* Top Row: System & View Settings - Flexible layout */}
-              <div data-guide="controls" className="flex flex-wrap justify-center bg-white/10 backdrop-blur-md rounded-2xl md:rounded-full p-1 border border-white/20 shadow-2xl items-center gap-0.5 md:gap-2">
+              <div data-guide="controls" className="app-bar flex justify-between md:justify-center bg-white/10 backdrop-blur-md rounded-full p-1 border border-white/20 shadow-2xl items-center gap-1 md:gap-2">
                 {/* Music Control + Playlist Picker */}
                 <div className="relative" ref={musicMenuRef}>
                   <button
@@ -556,23 +555,23 @@ const Overlay: React.FC<OverlayProps> = ({
                 <div className="hidden md:block w-px h-4 bg-white/10 mx-1"></div>
 
                 {/* Input Control Toggle */}
-                <div className="flex bg-white/5 rounded-full p-0.5 scale-90 md:scale-100">
+                <div className="flex bg-white/5 rounded-full p-0.5">
                   <button
                     onClick={() => setControlMode(ControlMode.MOUSE)}
-                    className={`flex items-center gap-1 md:gap-2 px-2.5 md:px-4 py-1 md:py-1.5 rounded-full transition-all ${controlMode === ControlMode.MOUSE ? 'bg-white text-black shadow-lg' : 'text-white hover:bg-white/10'
+                    className={`flex items-center gap-1 md:gap-2 px-2 md:px-4 h-8 rounded-full transition-all ${controlMode === ControlMode.MOUSE ? 'bg-white text-black shadow-lg' : 'text-white hover:bg-white/10'
                       }`}
                   >
-                    <Mouse className="w-3 h-3 md:w-3.5 md:h-3.5" />
-                    <span className="text-[9px] md:text-xs font-medium">{isMobile ? 'Touch' : 'Mouse'}</span>
+                    <Mouse className="w-3.5 h-3.5" />
+                    <span className={`text-[11px] md:text-xs font-medium ${controlMode === ControlMode.MOUSE ? '' : 'app-tight'}`}>{isMobile ? 'Touch' : 'Mouse'}</span>
                   </button>
                   <button
                     onClick={() => setControlMode(ControlMode.HAND)}
                     data-guide="hand"
-                    className={`flex items-center gap-1 md:gap-2 px-2.5 md:px-4 py-1 md:py-1.5 rounded-full transition-all ${controlMode === ControlMode.HAND ? 'bg-[#1cbd62] text-white shadow-lg' : 'text-white hover:bg-white/10'
+                    className={`flex items-center gap-1 md:gap-2 px-2 md:px-4 h-8 rounded-full transition-all ${controlMode === ControlMode.HAND ? 'bg-[#1cbd62] text-white shadow-lg' : 'text-white hover:bg-white/10'
                       }`}
                   >
-                    <Hand className="w-3 h-3 md:w-3.5 md:h-3.5" />
-                    <span className="text-[9px] md:text-xs font-medium">Hand</span>
+                    <Hand className="w-3.5 h-3.5" />
+                    <span className={`text-[11px] md:text-xs font-medium ${controlMode === ControlMode.HAND ? '' : 'app-tight'}`}>Hand</span>
                   </button>
                 </div>
 
@@ -581,23 +580,23 @@ const Overlay: React.FC<OverlayProps> = ({
                 {/* Interaction Mode Toggle - hidden for recipients of a shared tree */}
                 {!isSharedView && (
                   <>
-                    <div className="flex bg-white/5 rounded-full p-0.5 scale-90 md:scale-100">
+                    <div className="flex bg-white/5 rounded-full p-0.5">
                       <button
                         onClick={() => setInteractionMode(InteractionMode.VIEW)}
-                        className={`flex items-center gap-1 md:gap-2 px-2.5 md:px-4 py-1 md:py-1.5 rounded-full transition-all ${interactionMode === InteractionMode.VIEW ? 'bg-[#f2e24e] text-black shadow-lg' : 'text-white hover:bg-white/10'
+                        className={`flex items-center gap-1 md:gap-2 px-2 md:px-4 h-8 rounded-full transition-all ${interactionMode === InteractionMode.VIEW ? 'bg-[#f2e24e] text-black shadow-lg' : 'text-white hover:bg-white/10'
                           }`}
                       >
-                        <Eye className="w-3 h-3 md:w-3.5 md:h-3.5" />
-                        <span className="text-[9px] md:text-xs font-medium">View</span>
+                        <Eye className="w-3.5 h-3.5" />
+                        <span className={`text-[11px] md:text-xs font-medium ${interactionMode === InteractionMode.VIEW ? '' : 'app-tight'}`}>View</span>
                       </button>
                       <button
                         onClick={() => setInteractionMode(InteractionMode.EDIT)}
                         data-guide="edit"
-                        className={`flex items-center gap-1 md:gap-2 px-2.5 md:px-4 py-1 md:py-1.5 rounded-full transition-all ${interactionMode === InteractionMode.EDIT ? 'bg-[#ff421c] text-white shadow-lg' : 'text-white hover:bg-white/10'
+                        className={`flex items-center gap-1 md:gap-2 px-2 md:px-4 h-8 rounded-full transition-all ${interactionMode === InteractionMode.EDIT ? 'bg-[#ff421c] text-white shadow-lg' : 'text-white hover:bg-white/10'
                           }`}
                       >
-                        <Edit3 className="w-3 h-3 md:w-3.5 md:h-3.5" />
-                        <span className="text-[9px] md:text-xs font-medium">Edit</span>
+                        <Edit3 className="w-3.5 h-3.5" />
+                        <span className={`text-[11px] md:text-xs font-medium ${interactionMode === InteractionMode.EDIT ? '' : 'app-tight'}`}>Edit</span>
                       </button>
                     </div>
                     <div className="hidden md:block w-px h-4 bg-white/10 mx-1"></div>
@@ -608,7 +607,7 @@ const Overlay: React.FC<OverlayProps> = ({
                 <div className="flex gap-0.5 md:gap-1">
                   <button
                     onClick={toggleFullscreen}
-                    className="flex items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-full text-white hover:bg-white/10 transition-all"
+                    className="app-roomy items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-full text-white hover:bg-white/10 transition-all"
                     title="Toggle Fullscreen"
                   >
                     <Maximize className="w-3.5 h-3.5 md:w-4 md:h-4" />
@@ -623,11 +622,11 @@ const Overlay: React.FC<OverlayProps> = ({
                 </div>
               </div>
 
-              {/* Bottom Row: Content Actions - Wrapping for mobile */}
-              <div className="flex flex-wrap justify-center bg-white/10 backdrop-blur-md rounded-2xl md:rounded-full p-1 border border-white/20 shadow-2xl items-center gap-0.5 md:gap-1 w-full max-w-fit">
+              {/* Bottom Row: Content Actions - equal columns on phones, so it never wraps or overflows */}
+              <div className="app-bar app-actions bg-white/10 backdrop-blur-md rounded-2xl md:rounded-full p-1 border border-white/20 shadow-2xl">
 
                 {zoomLevel === ZoomLevel.ZOOMED_IN && (
-                  <div className="flex items-center gap-0.5 md:gap-1 border-r border-white/10 pr-1 mr-1">
+                  <div className="app-photo-nav flex items-center gap-1 border-white/10">
                     <button
                       onClick={onPrev}
                       className="flex items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-full text-white hover:bg-white/10 transition-all"
@@ -640,7 +639,7 @@ const Overlay: React.FC<OverlayProps> = ({
                       onClick={() => setZoomLevel(ZoomLevel.FULL_TREE)}
                       className="flex items-center px-2 md:px-5 py-1.5 md:py-2 rounded-full transition-all text-white hover:bg-white/10 whitespace-nowrap"
                     >
-                      <span className="text-[9px] md:text-sm font-medium text-[#fff1a1]">
+                      <span className="text-[10px] md:text-sm font-medium text-[#fff1a1]">
                         <span className="md:hidden">Back</span>
                         <span className="hidden md:inline">Back to Tree</span>
                       </span>
@@ -662,10 +661,10 @@ const Overlay: React.FC<OverlayProps> = ({
                     <button
                       onClick={triggerBulkUpload}
                       data-guide="add"
-                      className="flex items-center gap-1 md:gap-2 px-2.5 md:px-5 py-1.5 md:py-2 rounded-full transition-all text-white hover:bg-white/10"
+                      className="app-action transition-all text-white hover:bg-white/10"
                     >
-                      <ImagePlus className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#f2e24e]" />
-                      <span className="text-[9px] md:text-sm font-medium whitespace-nowrap text-white/90">
+                      <ImagePlus className="w-[18px] h-[18px] md:w-4 md:h-4 text-[#f2e24e]" />
+                      <span className="text-[10px] md:text-sm font-medium whitespace-nowrap text-white/90">
                         <span className="md:hidden">Add</span>
                         <span className="hidden md:inline">Add Photos</span>
                       </span>
@@ -675,20 +674,20 @@ const Overlay: React.FC<OverlayProps> = ({
                       onClick={onShare}
                       data-guide="share"
                       disabled={isPublishing}
-                      className="flex items-center gap-1 md:gap-2 px-2.5 md:px-5 py-1.5 md:py-2 rounded-full transition-all text-white bg-[#1cbd62]/20 hover:bg-[#1cbd62]/30 disabled:opacity-60"
+                      className="app-action transition-all text-white bg-[#1cbd62]/20 hover:bg-[#1cbd62]/30 disabled:opacity-60"
                       title="Create a shareable card and QR code"
                     >
                       {isPublishing ? (
-                        <Loader2 className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#1cbd62] animate-spin" />
+                        <Loader2 className="w-[18px] h-[18px] md:w-4 md:h-4 text-[#1cbd62] animate-spin" />
                       ) : (
-                        <Share2 className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#1cbd62]" />
+                        <Share2 className="w-[18px] h-[18px] md:w-4 md:h-4 text-[#1cbd62]" />
                       )}
-                      <span className="text-[9px] md:text-sm font-medium whitespace-nowrap text-white/90 max-w-[7rem] truncate">
+                      <span className="text-[10px] md:text-sm font-medium whitespace-nowrap text-white/90 max-w-[7rem] truncate">
                         {isPublishing ? (publishStatus || 'Sharing...') : 'Share'}
                       </span>
                     </button>
 
-                    <div className="w-px h-4 md:h-6 bg-white/10 mx-0.5"></div>
+                    <div className="hidden md:block w-px h-6 bg-white/10 mx-0.5"></div>
                   </>
                 )}
 
@@ -698,29 +697,29 @@ const Overlay: React.FC<OverlayProps> = ({
                     <button
                       onClick={onCreateOwn}
                       data-guide="own"
-                      className="flex items-center gap-1 md:gap-2 px-2.5 md:px-5 py-1.5 md:py-2 rounded-full transition-all text-white hover:bg-white/10"
+                      className="app-action transition-all text-white hover:bg-white/10"
                       title="Create your own Christmas tree"
                     >
-                      <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#fff1a1]" />
-                      <span className="text-[9px] md:text-sm font-medium whitespace-nowrap text-white/90">
+                      <Sparkles className="w-[18px] h-[18px] md:w-4 md:h-4 text-[#fff1a1]" />
+                      <span className="text-[10px] md:text-sm font-medium whitespace-nowrap text-white/90">
                         <span className="md:hidden">My tree</span>
                         <span className="hidden md:inline">Create your own tree</span>
                       </span>
                     </button>
 
-                    <div className="w-px h-4 md:h-6 bg-white/10 mx-0.5"></div>
+                    <div className="hidden md:block w-px h-6 bg-white/10 mx-0.5"></div>
                   </>
                 )}
 
                 {/* Video Download Dropdown */}
                 <div className="relative group">
                   <button
-                    className={`flex items-center gap-1 md:gap-2 px-2.5 md:px-5 py-1.5 md:py-2 rounded-full transition-all text-white bg-white/5 hover:bg-white/10 ${isRecording ? 'animate-pulse bg-red-500/20' : ''}`}
+                    className={`app-action transition-all text-white bg-white/5 hover:bg-white/10 ${isRecording ? 'animate-pulse bg-red-500/20' : ''}`}
                     title="Download Video"
                     data-guide="video"
                   >
-                    <Video className={`w-3.5 h-3.5 md:w-4 md:h-4 ${isRecording ? 'text-red-500' : 'text-[#3b82f6]'}`} />
-                    <span className="text-[9px] md:text-sm font-medium whitespace-nowrap text-white/90">
+                    <Video className={`w-[18px] h-[18px] md:w-4 md:h-4 ${isRecording ? 'text-red-500' : 'text-[#3b82f6]'}`} />
+                    <span className="text-[10px] md:text-sm font-medium whitespace-nowrap text-white/90">
                       {isRecording ? 'Rec...' : 'Video'}
                     </span>
                   </button>
@@ -746,29 +745,29 @@ const Overlay: React.FC<OverlayProps> = ({
                   )}
                 </div>
 
-                <div className="w-px h-4 md:h-6 bg-white/10 mx-0.5"></div>
+                <div className="hidden md:block w-px h-6 bg-white/10 mx-0.5"></div>
 
                 {/* Download Button */}
                 <button
                   onClick={handleDownload}
-                  className="flex items-center gap-1 md:gap-2 px-2.5 md:px-5 py-1.5 md:py-2 rounded-full transition-all text-white hover:bg-white/10"
+                  className="app-action transition-all text-white hover:bg-white/10"
                   title="Download Tree Screenshot"
                   data-guide="image"
                 >
-                  <Download className="w-3.5 h-3.5 md:w-4 md:h-4 text-[#1cbd62]" />
-                  <span className="text-[9px] md:text-sm font-medium whitespace-nowrap text-white/90">Image</span>
+                  <Download className="w-[18px] h-[18px] md:w-4 md:h-4 text-[#1cbd62]" />
+                  <span className="text-[10px] md:text-sm font-medium whitespace-nowrap text-white/90">Image</span>
                 </button>
 
-                <div className="w-px h-4 md:h-6 bg-white/10 mx-0.5"></div>
+                <div className="hidden md:block w-px h-6 bg-white/10 mx-0.5"></div>
 
                 {/* Back to the snow globe */}
                 <button
                   onClick={() => { window.dispatchEvent(new Event('stop-music')); window.open(GLOBE_URL, '_blank', 'noopener,noreferrer'); }}
-                  className="flex items-center gap-1 md:gap-2 px-2.5 md:px-5 py-1.5 md:py-2 rounded-full text-[#f2e24e] hover:bg-white/10 transition-all"
+                  className="app-action text-[#f2e24e] hover:bg-white/10 transition-all"
                   title="Back to the snow globe"
                 >
-                  <Globe className="w-3.5 h-3.5 md:w-4 md:h-4" />
-                  <span className="text-[9px] md:text-sm font-medium whitespace-nowrap text-white/90">
+                  <Globe className="w-[18px] h-[18px] md:w-4 md:h-4" />
+                  <span className="text-[10px] md:text-sm font-medium whitespace-nowrap text-white/90">
                     <span className="md:hidden">Globe</span>
                     <span className="hidden md:inline">Back to the snow globe</span>
                   </span>

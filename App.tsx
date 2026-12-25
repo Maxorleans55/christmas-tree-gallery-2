@@ -750,8 +750,8 @@ const App: React.FC = () => {
       />
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[100] animate-in slide-in-from-right-8 fade-in duration-300">
-          <div className={`min-w-[300px] max-w-md p-4 rounded-2xl shadow-2xl backdrop-blur-xl border ${
+        <div className="fixed bottom-4 inset-x-3 md:left-auto md:bottom-6 md:right-6 z-[100] animate-in slide-in-from-right-8 fade-in duration-300">
+          <div className={`md:min-w-[300px] max-w-md mx-auto p-4 rounded-2xl shadow-2xl backdrop-blur-xl border ${
             toast.type === 'error'
               ? 'bg-red-950/40 border-red-500/30 text-red-100'
               : 'bg-green-950/40 border-green-500/30 text-green-100'

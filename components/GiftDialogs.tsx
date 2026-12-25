@@ -31,7 +31,7 @@ const Dialog: React.FC<{ label: string; onClose: () => void; children: React.Rea
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <div className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl border border-white/15 bg-[#0b1a12] p-5 md:p-6 text-white shadow-2xl">
+      <div className="relative w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-3xl border border-white/15 bg-[#0b1a12] p-5 md:p-6 text-white shadow-2xl">
         <button onClick={onClose} aria-label="Close" className="absolute top-3 right-3 z-10 flex items-center justify-center w-10 h-10 rounded-full bg-black/40 text-white/80 hover:text-white hover:bg-white/10">
           <X className="w-5 h-5" />
         </button>
