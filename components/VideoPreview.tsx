@@ -134,12 +134,13 @@ const VideoPreview: React.FC<VideoPreviewProps> = ({ url, caption, onClose }) =>
             onPause={() => setPlaying(false)}
             onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
             onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+            onLoadedData={(e) => { if (!e.currentTarget.videoWidth) setFailed(true); }} // sound without a picture (HEVC)
             onError={() => setFailed(true)}
           />
           {failed && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 px-6 text-center" role="alert">
               <p className="text-white text-sm">This video couldn't be played.</p>
-              <p className="text-white/60 text-xs">Try another one, or check your connection.</p>
+              <p className="text-white/60 text-xs">It may be in the iPhone HEVC format, which this browser can't show.</p>
             </div>
           )}
           {!playing && !failed && (

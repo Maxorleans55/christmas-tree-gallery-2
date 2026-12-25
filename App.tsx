@@ -18,6 +18,7 @@ import { closeFireworkSounds, openFireworkSounds } from './utils/fireworkSounds'
 import MaxGuide, { Guide, guideStop } from './components/MaxGuide';
 import { maxBus } from './maxBus';
 import { hush } from './utils/voice';
+import { CANT_PLAY, canPlayVideo, isVideoFile } from './utils/video';
 import { CHAT, Spot, TourStop } from './tour';
 import { useSantaFlight } from './hooks/useSantaFlight';
 import { useRecording } from './hooks/useRecording';
@@ -76,7 +77,7 @@ const deserializeTracks = (saved: any[]): MusicTrack[] =>
   saved.map(({ blob, ...track }) => (blob ? { ...track, src: URL.createObjectURL(blob) } : track));
 
 const buildMedia = async (file: File) => {
-  if (file.type.startsWith('video/')) {
+  if (isVideoFile(file)) {
     return { url: URL.createObjectURL(file), mediaType: 'video' as const };
   }
   const rawUrl = URL.createObjectURL(file);
@@ -333,8 +334,12 @@ const App: React.FC = () => {
 
   const handleSingleUpload = async (id: string, file: File) => {
     if (isSharedView) return;
-    if (file.type.startsWith('video/') && file.size > MAX_VIDEO_MB * 1024 * 1024) {
+    if (isVideoFile(file) && file.size > MAX_VIDEO_MB * 1024 * 1024) {
       showToast(`Videos must be under ${MAX_VIDEO_MB} MB.`, 'error');
+      return;
+    }
+    if (isVideoFile(file) && !(await canPlayVideo(file))) {
+      showToast(CANT_PLAY, 'error');
       return;
     }
     const media = await buildMedia(file);
@@ -350,8 +355,17 @@ const App: React.FC = () => {
   const handleBulkUpload = async (files: FileList) => {
     if (isSharedView) return;
     const all = Array.from(files);
-    const newFiles = all.filter(f => !(f.type.startsWith('video/') && f.size > MAX_VIDEO_MB * 1024 * 1024));
-    if (newFiles.length < all.length) showToast(`Skipped videos over ${MAX_VIDEO_MB} MB.`, 'error');
+    const small = all.filter(f => !(isVideoFile(f) && f.size > MAX_VIDEO_MB * 1024 * 1024));
+    const newFiles: File[] = [];
+    for (const file of small) {
+      if (!isVideoFile(file) || await canPlayVideo(file)) newFiles.push(file);
+    }
+    const tooBig = all.length - small.length;
+    const unplayable = small.length - newFiles.length;
+    if (tooBig && unplayable) showToast(`Skipped ${tooBig} over ${MAX_VIDEO_MB} MB and ${unplayable} this browser can't play. Try MP4 (H.264) videos.`, 'error');
+    else if (tooBig) showToast(`Skipped videos over ${MAX_VIDEO_MB} MB.`, 'error');
+    else if (unplayable) showToast(small.length === 1 ? CANT_PLAY : `Skipped ${unplayable} this browser can't play. Save as MP4 (H.264) and add again.`, 'error');
+    if (!newFiles.length) return;
 
     const newPhotos = [...photos];
     // Fill empty slots first (top to bottom); filled slots are only replaced once no empty slots remain

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Gift, ImagePlus, Play, Trash2, X } from 'lucide-react';
 import { GiftContent, GiftItem } from '../types';
+import { CANT_PLAY, canPlayVideo } from '../utils/video';
 
 export const GIFT_MESSAGE_LIMIT = 200;
 const MEDIA_TYPES = 'image/jpeg,image/png,image/webp,image/gif,image/avif,video/*';
@@ -106,9 +107,9 @@ export const GiftEditor: React.FC<GiftEditorProps> = ({ box, gift, defaultItem, 
   const fileInput = useRef<HTMLInputElement>(null);
   const length = Array.from(message).length;
 
-  const pick = (file?: File) => {
+  const pick = async (file?: File) => {
     if (!file) return;
-    const issue = checkFile(file);
+    const issue = checkFile(file) ?? (file.type.startsWith('video/') && !(await canPlayVideo(file)) ? CANT_PLAY : null);
     setProblem(issue ?? '');
     if (!issue) setMedia({ url: URL.createObjectURL(file), mediaType: file.type.startsWith('video/') ? 'video' : 'image' });
   };

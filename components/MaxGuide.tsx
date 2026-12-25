@@ -74,6 +74,14 @@ const MaxGuide: React.FC<MaxGuideProps> = ({ guide, setGuide, arrived, taps, cov
   voice.current = voiceOn;
 
   const open = guide.mode !== 'closed';
+  const touring = guide.mode === 'tour';
+  // the music stays down for the whole tour, not only while he is saying a line
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('max-tour', { detail: touring }));
+    return () => {
+      if (touring) window.dispatchEvent(new CustomEvent('max-tour', { detail: false }));
+    };
+  }, [touring]);
   const stop = guideStop(guide);
   const here = open && arrived === stop;
   const small = typeof window !== 'undefined' && window.innerWidth < 768;

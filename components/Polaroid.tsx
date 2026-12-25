@@ -169,9 +169,9 @@ const Polaroid: React.FC<PolaroidProps> = ({
         if (want && v.paused && playingVideos.size < MAX_PLAYING) {
           playingVideos.add(v);
           v.play().catch(() => playingVideos.delete(v));
-        } else if (!want && !v.paused) {
-          v.pause();
-          playingVideos.delete(v);
+        } else if (!want) {
+          if (!v.paused) v.pause();
+          playingVideos.delete(v); // also when the browser paused it, so another video can take its place
         }
       }
       if (v.readyState >= 2 && v.currentTime !== (videoTexture as any).__lastTime) {
@@ -410,4 +410,4 @@ const Polaroid: React.FC<PolaroidProps> = ({
   );
 };
 
-export default Polaroid;
+export default Polaroid;

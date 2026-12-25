@@ -16,6 +16,7 @@ export const useAudio = (tracks: MusicTrack[]) => {
     const failuresRef = useRef(0);
     const wantPlay = useRef(true);
     const held = useRef(false); // true while Santa's song plays instead of the playlist
+    const quiet = useRef(false); // true while Max is speaking or giving his tour
     const tracksRef = useRef(tracks);
     tracksRef.current = tracks;
 
@@ -153,22 +154,30 @@ export const useAudio = (tracks: MusicTrack[]) => {
         };
     }, [playlistKey, loadTrack, stepTrack]);
 
-    // The music steps back while Max is speaking
+    // The music steps back while Max is speaking, and stays down for his whole tour
     useEffect(() => {
-        let fade = 0;
-        const onSpeaking = (e: Event) => {
-            const speaking = (e as CustomEvent<boolean>).detail, goal = speaking ? 0.2 : 0.8;
+        let fade = 0, speaking = false, touring = false;
+        const duck = () => {
             window.clearInterval(fade);
             fade = window.setInterval(() => { // quickly down, gently back up
                 const audio = audioRef.current;
-                if (!audio) return;
+                if (!audio) { window.clearInterval(fade); return; }
+                const down = speaking || touring;
+                const goal = down ? 0.2 : 0.8;
                 const step = goal - audio.volume;
-                if (Math.abs(step) < 0.02) window.clearInterval(fade);
-                audio.volume = Math.abs(step) < 0.02 ? goal : audio.volume + step * (speaking ? 0.3 : 0.08);
+                if (Math.abs(step) < 0.02) {
+                    window.clearInterval(fade);
+                    audio.volume = goal;
+                    return;
+                }
+                audio.volume += step * (down ? 0.3 : 0.08);
             }, 30);
         };
+        const onSpeaking = (e: Event) => { speaking = Boolean((e as CustomEvent<boolean>).detail); quiet.current = speaking || touring; duck(); };
+        const onTour = (e: Event) => { touring = Boolean((e as CustomEvent<boolean>).detail); quiet.current = speaking || touring; duck(); };
         window.addEventListener('max-speaking', onSpeaking);
-        return () => { window.clearInterval(fade); window.removeEventListener('max-speaking', onSpeaking); };
+        window.addEventListener('max-tour', onTour);
+        return () => { window.clearInterval(fade); window.removeEventListener('max-speaking', onSpeaking); window.removeEventListener('max-tour', onTour); };
     }, []);
 
     // Browsers block autoplay until the visitor interacts with the page
@@ -176,7 +185,7 @@ export const useAudio = (tracks: MusicTrack[]) => {
         const audio = audioRef.current;
         if (!audio || !tracksRef.current.length) return;
 
-        audio.volume = 0.8;
+        audio.volume = quiet.current ? 0.2 : 0.8;
         let cancelled = false;
 
         const removeListeners = () => {
