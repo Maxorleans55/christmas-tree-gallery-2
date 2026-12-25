@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import type { MusicTrack } from './types';
 
 // --- Colors ---
 export const COLORS = {
@@ -68,6 +69,15 @@ export const DEFAULT_PHOTOS_COUNT = 30;
 // Name shown in the title: "Merry Christmas <name>!"
 // Left empty so every visitor can create their own tree.
 export const DEFAULT_USER_NAME = '';
+
+// The song every tree starts with: it plays as soon as the app opens
+export const DEFAULT_TRACKS: MusicTrack[] = [
+  {
+    src: '/music/so-this-is-christmas.m4a',
+    title: 'So This Is Christmas',
+    artist: 'Celine Dion',
+  },
+];
 
 export const INSTAGRAM_WEBHOOK_URL = process.env.INSTAGRAM_WEBHOOK_URL || '';
 

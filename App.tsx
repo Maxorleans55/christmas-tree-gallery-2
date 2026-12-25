@@ -12,7 +12,7 @@ import { EmptyBoxPrompt, GiftCard, GiftEditor } from './components/GiftDialogs';
 import { GIFT_COUNT, GIFT_ITEMS } from './components/Gifts';
 import { generatePhotoPositions } from './utils/math';
 import { ControlMode, PhotoData, InteractionMode, MusicTrack, LocalTreeDraft, ZoomLevel, GiftContent } from './types';
-import { DEFAULT_PHOTOS_COUNT, PLACEHOLDER_TYPES, DEFAULT_USER_NAME } from './constants';
+import { DEFAULT_PHOTOS_COUNT, PLACEHOLDER_TYPES, DEFAULT_USER_NAME, DEFAULT_TRACKS } from './constants';
 import { useAudio } from './hooks/useAudio';
 import { closeFireworkSounds, openFireworkSounds } from './utils/fireworkSounds';
 import MaxGuide, { Guide, guideStop } from './components/MaxGuide';
@@ -41,6 +41,10 @@ import { get, set } from 'idb-keyval';
 const STORE_KEY = 'lumiere-tree-v4'; // bump the number to reset local drafts
 const MAX_VIDEO_MB = 50;
 const MAX_AUDIO_MB = 20;
+
+// The app's own files (like the default song in /music/) are already online when a tree is shared
+const isHostedUrl = (url: string) => isRemoteUrl(url) || url.startsWith('/music/');
+const defaultTracks = () => DEFAULT_TRACKS.map((track) => ({ ...track }));
 
 // Photos and gifts: files that only live in this tab are saved as blobs
 const serializeMedia = <T extends { url?: string }>(items: T[]) =>
@@ -146,7 +150,7 @@ const App: React.FC = () => {
           const manifest = await fetchTree(sharedTreeId);
           if (cancelled) return;
           setPhotos(manifest.photos);
-          setTracks(manifest.tracks || []);
+          setTracks(manifest.tracks?.length ? manifest.tracks : defaultTracks());
           setGifts(manifest.gifts || []);
           setUserName(manifest.title || '');
           setIsNameSet(true);
@@ -172,7 +176,7 @@ const App: React.FC = () => {
           const draft = saved as LocalTreeDraft & { photos: any[]; tracks?: any[] };
           setPhotos(deserializeMedia<PhotoData>(draft.photos));
           setGifts(deserializeMedia<GiftContent>(draft.gifts || []));
-          setTracks(deserializeTracks(draft.tracks || []));
+          setTracks(draft.tracks?.length ? deserializeTracks(draft.tracks) : defaultTracks());
           setUserName(draft.title || '');
           setTreeId(draft.treeId);
           setEditToken(draft.editToken);
@@ -186,7 +190,7 @@ const App: React.FC = () => {
 
       if (cancelled) return;
       setPhotos(makeEmptyTree());
-      setTracks([]);
+      setTracks(defaultTracks());
       setUserName('');
       setIsNameSet(false);
       setLoaded(true);
@@ -431,7 +435,7 @@ const App: React.FC = () => {
 
       const totalUploads =
         photos.filter(p => p.url && !isRemoteUrl(p.url) && !uploaded.has(p.url)).length +
-        tracks.filter(t => t.src && !isRemoteUrl(t.src) && !uploaded.has(t.src)).length +
+        tracks.filter(t => t.src && !isHostedUrl(t.src) && !uploaded.has(t.src)).length +
         gifts.filter(g => g.url && !isRemoteUrl(g.url) && !uploaded.has(g.url)).length;
       let done = 0;
 
@@ -457,7 +461,7 @@ const App: React.FC = () => {
 
       const nextTracks: MusicTrack[] = [];
       for (const track of tracks) {
-        if (!track.src || isRemoteUrl(track.src)) {
+        if (!track.src || isHostedUrl(track.src)) {
           nextTracks.push(track);
           continue;
         }
