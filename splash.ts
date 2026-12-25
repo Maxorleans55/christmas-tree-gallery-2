@@ -1,22 +1,27 @@
 /*
  * The opening: one gold line rises from the trunk, winds up into a tree and finishes by drawing the star.
  * Then the star opens like a curtain onto the real tree. Animated with anime.js (https://animejs.com, MIT).
- * This file is small and loads first, so the opening plays while the 3D app is still downloading.
+ * This file is small and loads first, so the opening starts at once and plays while the 3D app downloads.
+ * The app itself only starts once the logo is drawn (window.logoDrawn), so the drawing never stutters.
  */
 import { animate, createDrawable, createTimeline, stagger } from 'animejs';
 
 const MIN_MS = 3600;   // let the animation play
+const DRAWN_MS = 2150; // the line, the star and the title are finished
 const MAX_MS = 12000;  // never hold the app back longer than this
 
 const splash = document.getElementById('splash');
 const ready = new Promise<void>((done) => window.addEventListener('tree-ready', () => done(), { once: true }));
+// the page styles come from another server, so the curtain waits for them (not the logo)
+const styled = new Promise<void>((done) => ((window as any).styled ? done() : window.addEventListener('styled', () => done(), { once: true })));
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 if (splash) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stopSparks = calm ? () => {} : play(splash);
   splash.classList.add('go');
-  Promise.race([Promise.all([ready, wait(calm ? 1500 : MIN_MS)]), wait(MAX_MS)]).then(() => leave(splash, calm, stopSparks));
+  (window as any).logoDrawn = wait(calm ? 0 : DRAWN_MS);
+  Promise.race([Promise.all([ready, styled, wait(calm ? 1500 : MIN_MS)]), wait(MAX_MS)]).then(() => leave(splash, calm, stopSparks));
 }
 
 import('./index.tsx');
@@ -42,18 +47,18 @@ function play(root: HTMLElement) {
 
   const drawing = { at: 0 };
   createTimeline({ defaults: { ease: 'outExpo' } })
-    .add('#splash .glow', { opacity: [0, 1], duration: 1600, ease: 'outSine' }, 0)
-    .add(comet, { opacity: [0, 1], duration: 200 }, 250)
-    .add(createDrawable(line), { draw: ['0 0', '0 1'], duration: 2100, ease: 'inOutSine' }, 250)
-    .add(drawing, { at: [0, 1], duration: 2100, ease: 'inOutSine', onUpdate: () => follow(drawing.at) }, 250)
+    .add('#splash .glow', { opacity: [0, 1], duration: 700, ease: 'outSine' }, 0)
+    .add(comet, { opacity: [0, 1], duration: 80 }, 0)
+    .add(createDrawable(line), { draw: ['0 0', '0 1'], duration: 1700, ease: 'inOutSine' }, 0)
+    .add(drawing, { at: [0, 1], duration: 1700, ease: 'inOutSine', onUpdate: () => follow(drawing.at) }, 0)
     // the photos swing in on their strings, the ornaments pop on behind the line
-    .add('#splash .ball', { scale: [0, 1], duration: 600, delay: stagger(110), ease: 'outBack(2.4)' }, 1250)
-    .add('#splash .card', { scale: [0, 1], rotate: [-38, 0], duration: 1300, delay: stagger(170), ease: 'outElastic(1,.45)' }, 1350)
-    .add(comet, { opacity: 0, duration: 250 }, 2320)
-    .call(burst, 2330)
-    .add('#splash .flare', { scale: [0.2, 1], opacity: [0, 0.95, 0], duration: 1100 }, 2330)
-    .add('#splash h1', { clipPath: ['inset(-30% 100% -40% -6%)', 'inset(-30% -6% -40% -6%)'], duration: 1200, ease: 'inOutSine' }, 1900)
-    .add('#splash .load', { opacity: [0, 1], duration: 500 }, 2700);
+    .add('#splash .ball', { scale: [0, 1], duration: 600, delay: stagger(110), ease: 'outBack(2.4)' }, 750)
+    .add('#splash .card', { scale: [0, 1], rotate: [-38, 0], duration: 1300, delay: stagger(170), ease: 'outElastic(1,.45)' }, 850)
+    .add(comet, { opacity: 0, duration: 250 }, 1690)
+    .call(burst, 1700)
+    .add('#splash .flare', { scale: [0.2, 1], opacity: [0, 0.95, 0], duration: 1100 }, 1700)
+    .add('#splash h1', { clipPath: ['inset(-30% 100% -40% -6%)', 'inset(-30% -6% -40% -6%)'], duration: 1100, ease: 'inOutSine' }, 1000)
+    .add('#splash .load', { opacity: [0, 1], duration: 500 }, 2100);
 
   // afterwards the photos keep swaying gently
   root.querySelectorAll('.sway').forEach((card, i) => animate(card, { rotate: [-3.5, 3.5], duration: 1700 + i * 230, alternate: true, loop: true, ease: 'inOutSine' }));

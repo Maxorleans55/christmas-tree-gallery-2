@@ -1,7 +1,8 @@
 // Simple service worker: makes the app installable and loads faster on repeat visits.
 // Videos and music are left to the browser (they use range requests, which caches handle badly).
-const CACHE = 'tree-v5';
-const SHELL = ['./', './manifest.webmanifest', './icons/icon-192.png'];
+const CACHE = 'tree-v6';
+const SHELL = ['./', './manifest.webmanifest', './icons/icon-192.png', './fonts/GreatVibes-latin.woff2'];
+const PAGE_WAIT_MS = 300; // on a slow connection, open the saved page instead of a blank screen
 const SKIP_EXT = /\.(mp4|mov|webm|mp3|m4a|wav)$/i;
 
 self.addEventListener('install', (e) => {
@@ -27,16 +28,23 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/max/voice/')) return;         // Max's recordings: always the newest
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_vercel/')) return;
 
-  // Pages: network first, fall back to the cached app
+  // Pages: the newest one if it arrives at once, otherwise the saved one (the new one is kept for next time)
   if (req.mode === 'navigate') {
+    const fresh = fetch(req).then(async (res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        const cache = await caches.open(CACHE);
+        await cache.put('./', copy);
+      }
+      return res;
+    });
+    const saved = () => caches.match('./');
+    const late = new Promise((done) => setTimeout(done, PAGE_WAIT_MS)).then(saved);
+    e.waitUntil(fresh.catch(() => {}));
     e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
-          return res;
-        })
-        .catch(() => caches.match('./'))
+      Promise.race([fresh, late])
+        .then((res) => res || fresh)
+        .catch(async (err) => { const page = await saved(); if (page) return page; throw err; })
     );
     return;
   }

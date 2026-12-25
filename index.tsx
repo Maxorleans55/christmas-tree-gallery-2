@@ -9,11 +9,12 @@ if (!rootElement) {
 }
 
 const root = createRoot(rootElement);
-root.render(
+// Wait until the opening has drawn the logo: starting the 3D scene earlier would make the drawing stutter
+Promise.resolve((window as any).logoDrawn).then(() => root.render(
   <React.StrictMode>
     <App />
   </React.StrictMode>
-);
+));
 
 // Register the service worker (production only, so local development is never cached)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
